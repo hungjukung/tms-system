@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   Alert,
   App,
@@ -66,6 +67,10 @@ export function HouseholdsPage() {
   const [householdKeyword, setHouseholdKeyword] = useState("");
   const [householdModalOpen, setHouseholdModalOpen] = useState(false);
   const [memberModalOpen, setMemberModalOpen] = useState(false);
+  // 剛建檔完成的信徒：詢問是否前往活動報名（以及是否直接帶入姓名）
+  const [createdMember, setCreatedMember] = useState<MemberDto | null>(null);
+  const navigate = useNavigate();
+  const location = useLocation();
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [editingMember, setEditingMember] = useState<MemberDto | null>(null);
   const [selectedMember, setSelectedMember] = useState<MemberDto | null>(null);
@@ -165,14 +170,25 @@ export function HouseholdsPage() {
     },
   });
 
+  // 從活動報名「查無信徒」跳過來：直接開啟新增信徒視窗並帶入搜尋的姓名
+  useEffect(() => {
+    const incoming = (location.state as { createMember?: { name: string } } | null)?.createMember;
+    if (!incoming) return;
+    memberForm.setFieldsValue({ name: incoming.name });
+    setMemberModalOpen(true);
+    navigate(location.pathname, { replace: true, state: null });
+  }, [location.state]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const createMemberMutation = useMutation({
     mutationFn: createMember,
-    onSuccess: () => {
+    onSuccess: (created) => {
       queryClient.invalidateQueries({ queryKey: ["members"] });
       queryClient.invalidateQueries({ queryKey: ["household-members"] });
       queryClient.invalidateQueries({ queryKey: ["households"] });
       setMemberModalOpen(false);
       memberForm.resetFields();
+      // 資料建檔人員不能使用活動報名，不用詢問
+      if (!isDataEntry) setCreatedMember(created);
     },
   });
 
@@ -422,6 +438,39 @@ export function HouseholdsPage() {
       </Modal>
 
       <Modal
+        title="信徒已建檔"
+        open={!!createdMember}
+        onCancel={() => setCreatedMember(null)}
+        footer={[
+          <Button key="stay" onClick={() => setCreatedMember(null)}>
+            留在此頁
+          </Button>,
+          <Button
+            key="go"
+            onClick={() => {
+              setCreatedMember(null);
+              navigate("/activity-registration");
+            }}
+          >
+            前往活動報名
+          </Button>,
+          <Button
+            key="goWithName"
+            type="primary"
+            onClick={() => {
+              const m = createdMember;
+              setCreatedMember(null);
+              navigate("/activity-registration", { state: { payerMember: m ? { id: m.id, name: m.name, phone: m.phone } : undefined } });
+            }}
+          >
+            帶入姓名並前往報名
+          </Button>,
+        ]}
+      >
+        已為「{createdMember?.name}」建檔。是否進入活動報名畫面？也可以直接把這個名字帶入報名畫面。
+      </Modal>
+
+      <Modal
         title="新增信徒"
         open={memberModalOpen}
         onCancel={() => setMemberModalOpen(false)}
@@ -599,7 +648,7 @@ export function HouseholdsPage() {
             {!isViewOnlyHousehold && (
               <Space.Compact style={{ width: "100%" }}>
                 <div style={{ flex: 1 }}>
-                  <MemberSelect value={addMemberSelection} onChange={setAddMemberSelection} />
+                  <MemberSelect value={addMemberSelection} onChange={setAddMemberSelection} offerCreate={false} />
                 </div>
                 <Button
                   type="primary"

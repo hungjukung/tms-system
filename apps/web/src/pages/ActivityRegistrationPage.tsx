@@ -20,6 +20,7 @@ import {
 import { FileExcelOutlined, FilePdfOutlined, PrinterOutlined } from "@ant-design/icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { io } from "socket.io-client";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   CeremonyDto,
   CeremonyFeeMode,
@@ -2194,6 +2195,19 @@ export function ActivityRegistrationPage() {
   const [payerMemberId, setPayerMemberId] = useState<string | undefined>();
   const [payerMemberName, setPayerMemberName] = useState<string | undefined>();
   const [payerWalkInName, setPayerWalkInName] = useState("");
+  // 剛在信徒頁建檔、選擇「帶入姓名」跳轉過來：直接把這位信徒設為報名者
+  const routeLocation = useLocation();
+  const routeNavigate = useNavigate();
+  const [payerPreset, setPayerPreset] = useState<{ id: string; name: string; phone?: string | null } | undefined>(
+    () => (routeLocation.state as { payerMember?: { id: string; name: string; phone?: string | null } } | null)?.payerMember,
+  );
+  useEffect(() => {
+    if (!payerPreset) return;
+    setPayerMode("member");
+    setPayerMemberId(payerPreset.id);
+    setPayerMemberName(payerPreset.name);
+    routeNavigate(routeLocation.pathname, { replace: true, state: null }); // 重新整理後不再重複帶入
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const shared: SharedPayer | null = multi
     ? null
     : {
@@ -2337,6 +2351,7 @@ export function ActivityRegistrationPage() {
                   />
                   {payerMode === "member" ? (
                     <MemberSelect
+                      preset={payerPreset}
                       value={payerMemberId}
                       onChange={setPayerMemberId}
                       onSelectMember={(m) => setPayerMemberName(m?.name)}
