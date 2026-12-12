@@ -9,6 +9,7 @@ import { FinancePage } from "./pages/FinancePage";
 import { InventoryPage } from "./pages/InventoryPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { AuditLogPage } from "./pages/AuditLogPage";
+import { PrintCenterPage } from "./pages/PrintCenterPage";
 import { useAuth } from "./context/AuthContext";
 import { TempleProvider } from "./context/TempleContext";
 
@@ -30,6 +31,13 @@ function RequireManagementAccess({ children }: { children: JSX.Element }) {
   const { user } = useAuth();
   if (user?.role === UserRole.DATA_ENTRY) return <Navigate to="/households" replace />;
   if (user?.role === UserRole.REGISTRAR) return <Navigate to="/activity-registration" replace />;
+  return children;
+}
+
+// 資料列印只有總幹事可以使用
+function RequireDirector({ children }: { children: JSX.Element }) {
+  const { user } = useAuth();
+  if (user?.role !== UserRole.DIRECTOR) return <Navigate to="/" replace />;
   return children;
 }
 
@@ -93,6 +101,14 @@ export function App() {
             <RequireManagementAccess>
               <SettingsPage />
             </RequireManagementAccess>
+          }
+        />
+        <Route
+          path="print-center"
+          element={
+            <RequireDirector>
+              <PrintCenterPage />
+            </RequireDirector>
           }
         />
         <Route

@@ -61,6 +61,7 @@ export function AppLayout() {
           ...(user?.role === UserRole.DIRECTOR || user?.role === UserRole.VIEWER
             ? [{ key: "/settings", label: "系統設定" }]
             : []),
+          ...(user?.role === UserRole.DIRECTOR ? [{ key: "/print-center", label: "資料列印" }] : []),
           ...(user?.role === UserRole.DIRECTOR || user?.role === UserRole.VIEWER
             ? [{ key: "/audit-log", label: "操作紀錄" }]
             : []),

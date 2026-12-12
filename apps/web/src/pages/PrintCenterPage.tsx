@@ -1,0 +1,274 @@
+import { useEffect, useState } from "react";
+import { Alert, App, Button, Card, Checkbox, Col, InputNumber, Row, Select, Space, Table, Tag, Typography } from "antd";
+import { PrinterOutlined } from "@ant-design/icons";
+import { useQuery } from "@tanstack/react-query";
+import { getWallSlots, listWalls } from "../api/lantern";
+import { getMember } from "../api/households";
+import { ALL_TEMPLES, useTemple } from "../context/TempleContext";
+import { openHtmlPrintWindow } from "../utils/printReport";
+import {
+  buildLanternStickersHtml,
+  DEFAULT_STICKER_HEIGHT_MM,
+  DEFAULT_STICKER_WIDTH_MM,
+  STICKER_LANTERN_TYPES,
+  stickerLines,
+} from "../utils/lanternStickers";
+import { buildTaisuiPlatesHtml, nominalAge, rocBirthText } from "../utils/taisuiPlates";
+
+/**
+ * 資料列印：總幹事專用。每一種文件各有自己的版面格式，格式確定後在這裡接上列印功能。
+ * `ready` 為 false 的項目還沒有版面格式，按鈕先停用。
+ */
+interface PrintDoc {
+  key: string;
+  title: string;
+  description: string;
+  ready: boolean;
+}
+
+const MAIN_DOCS: PrintDoc[] = [
+  { key: "mailing-label", title: "郵寄標籤", description: "信徒郵寄用的地址標籤", ready: false },
+  { key: "inner-guangming-plate", title: "內殿光明燈燈牌", description: "內殿光明燈燈位上的名牌", ready: false },
+  { key: "inner-pingan-plate", title: "內殿平安燈燈牌", description: "內殿平安燈燈位上的名牌", ready: false },
+  { key: "jigai-name-slip", title: "祭改名條", description: "祭改用的名條", ready: false },
+];
+
+const SHUWEN_DOCS: PrintDoc[] = [
+  { key: "shuwen-jigai", title: "疏文：祭改", description: "祭改疏文", ready: false },
+  { key: "shuwen-pudu", title: "疏文：普渡", description: "普渡疏文", ready: false },
+  { key: "shuwen-jinxing", title: "疏文：進香", description: "進香疏文", ready: false },
+  { key: "shuwen-niansong", title: "疏文：念經", description: "念經疏文", ready: false },
+];
+
+/** 一面燈牆上有人點燈的燈位：姓名、燈種，以及建檔信徒的生日（臨櫃香客沒有生日） */
+function useWallPeople(wallId?: string) {
+  return useQuery({
+    queryKey: ["wall-people", wallId],
+    enabled: !!wallId,
+    queryFn: async () => {
+      const slots = (await getWallSlots(wallId!)).filter((s) => s.claim);
+      return Promise.all(
+        slots.map(async (s) => {
+          const memberId = s.claim!.memberId;
+          const member = memberId ? await getMember(memberId).catch(() => null) : null;
+          return {
+            key: s.id,
+            code: s.code,
+            name: s.claim!.memberName,
+            lanternType: s.claim!.lanternType,
+            birthDateSolar: member?.birthDateSolar ?? null,
+          };
+        }),
+      );
+    },
+  });
+}
+
+/** 光明燈／文昌燈／發財燈貼紙：選一面燈牆，依燈種篩選並勾選要印的人；兩列：姓名＋歲數、出生年月日 */
+function LanternStickerCard() {
+  const { message } = App.useApp();
+  const { activeTempleId } = useTemple();
+  const templeId = activeTempleId === ALL_TEMPLES ? undefined : activeTempleId;
+  const [wallId, setWallId] = useState<string | undefined>();
+  const [types, setTypes] = useState<string[]>([...STICKER_LANTERN_TYPES]);
+  const [width, setWidth] = useState<number | null>(DEFAULT_STICKER_WIDTH_MM / 10);
+  const [height, setHeight] = useState<number | null>(DEFAULT_STICKER_HEIGHT_MM / 10);
+  const [checked, setChecked] = useState<string[]>([]);
+
+  const wallsQuery = useQuery({ queryKey: ["walls", templeId], queryFn: () => listWalls(templeId), enabled: !!templeId });
+  const walls = (wallsQuery.data ?? []).filter((w) => !w.isTaisuiWall);
+  const wall = walls.find((w) => w.id === wallId);
+  const peopleQuery = useWallPeople(wallId);
+  const people = (peopleQuery.data ?? []).filter((p) => p.lanternType && types.includes(p.lanternType));
+  useEffect(() => setChecked(people.map((p) => p.key)), [peopleQuery.data, types]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const missingBirth = people.filter((p) => checked.includes(p.key) && !p.birthDateSolar).length;
+  const sizeOk = !!width && !!height && width > 0 && height > 0;
+
+  const print = () => {
+    if (!wall || !sizeOk) return;
+    const stickers = people.filter((p) => checked.includes(p.key));
+    const ok = openHtmlPrintWindow(
+      buildLanternStickersHtml(stickers, {
+        year: wall.year,
+        widthMm: width! * 10,
+        heightMm: height! * 10,
+        title: `${wall.name} 燈貼紙`,
+      }),
+    );
+    if (!ok) message.error("瀏覽器封鎖了新視窗，請允許彈出視窗以列印");
+  };
+
+  return (
+    <Card size="small" title="光明燈／文昌燈／發財燈貼紙">
+      <Space direction="vertical" style={{ width: "100%" }}>
+        <Typography.Text type="secondary">
+          兩列：第一列姓名＋歲數、第二列出生年月日。歲數為虛歲，以燈牆年度計算；貼紙上的紅字請用預先印好的紙。
+        </Typography.Text>
+        <Space wrap>
+          <Select
+            style={{ minWidth: 260 }}
+            placeholder={walls.length ? "選擇燈牆" : "尚無燈牆"}
+            value={wallId}
+            onChange={setWallId}
+            options={walls.map((w) => ({ value: w.id, label: `${w.name}（${w.year}年）` }))}
+          />
+          <Checkbox.Group options={[...STICKER_LANTERN_TYPES]} value={types} onChange={(v) => setTypes(v as string[])} />
+        </Space>
+        <Space wrap>
+          <span>貼紙尺寸（公分）：長</span>
+          <InputNumber aria-label="貼紙長度" min={1} max={19} step={0.1} value={width} onChange={setWidth} />
+          <span>× 寬</span>
+          <InputNumber aria-label="貼紙寬度" min={0.5} max={27} step={0.1} value={height} onChange={setHeight} />
+          <Button type="primary" icon={<PrinterOutlined />} disabled={!wall || !sizeOk || checked.length === 0} onClick={print}>
+            列印（{checked.length} 張）
+          </Button>
+        </Space>
+        {wall && missingBirth > 0 && (
+          <Alert type="warning" showIcon message={`有 ${missingBirth} 位沒有建檔生日（臨櫃香客或未填），只會印姓名`} />
+        )}
+        {wall && (
+          <Table
+            size="small"
+            rowKey="key"
+            loading={peopleQuery.isLoading}
+            dataSource={people}
+            pagination={{ pageSize: 20, hideOnSinglePage: true }}
+            locale={{ emptyText: "這面燈牆沒有符合燈種的人" }}
+            rowSelection={{ selectedRowKeys: checked, onChange: (keys) => setChecked(keys as string[]) }}
+            columns={[
+              { title: "燈位", dataIndex: "code", width: 90 },
+              { title: "燈種", dataIndex: "lanternType" },
+              { title: "姓名", dataIndex: "name" },
+              { title: "貼紙第一列", render: (_: unknown, r) => stickerLines(r, wall.year).first },
+              { title: "貼紙第二列", render: (_: unknown, r) => stickerLines(r, wall.year).second || "—" },
+            ]}
+          />
+        )}
+      </Space>
+    </Card>
+  );
+}
+
+/** 太歲燈牌：選一面太歲燈燈牆，勾選要印的人；左格姓名、右格歲數與出生年月日 */
+function TaisuiPlateCard() {
+  const { message } = App.useApp();
+  const { activeTempleId } = useTemple();
+  const templeId = activeTempleId === ALL_TEMPLES ? undefined : activeTempleId;
+  const [wallId, setWallId] = useState<string | undefined>();
+  const [redText, setRedText] = useState(false);
+  const [checked, setChecked] = useState<string[]>([]);
+
+  const wallsQuery = useQuery({ queryKey: ["walls", templeId], queryFn: () => listWalls(templeId), enabled: !!templeId });
+  const taisuiWalls = (wallsQuery.data ?? []).filter((w) => w.isTaisuiWall);
+  const wall = taisuiWalls.find((w) => w.id === wallId);
+
+  const peopleQuery = useWallPeople(wallId);
+  const people = peopleQuery.data ?? [];
+  useEffect(() => setChecked(people.map((p) => p.key)), [peopleQuery.data]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const missingBirth = people.filter((p) => checked.includes(p.key) && !p.birthDateSolar).length;
+
+  const print = () => {
+    if (!wall) return;
+    const plates = people.filter((p) => checked.includes(p.key));
+    const ok = openHtmlPrintWindow(buildTaisuiPlatesHtml(plates, { year: wall.year, redText, title: `${wall.name} 太歲燈牌` }));
+    if (!ok) message.error("瀏覽器封鎖了新視窗，請允許彈出視窗以列印");
+  };
+
+  return (
+    <Card size="small" title="太歲燈牌">
+      <Space direction="vertical" style={{ width: "100%" }}>
+        <Typography.Text type="secondary">
+          左格姓名、右格歲數與出生年月日（各 4 公分 × 1.8 公分）。歲數為虛歲，以燈牆年度計算。
+        </Typography.Text>
+        <Space wrap>
+          <Select
+            style={{ minWidth: 260 }}
+            placeholder={taisuiWalls.length ? "選擇太歲燈燈牆" : "尚無太歲燈燈牆"}
+            value={wallId}
+            onChange={setWallId}
+            options={taisuiWalls.map((w) => ({ value: w.id, label: `${w.name}（${w.year}年）` }))}
+          />
+          <Checkbox checked={redText} onChange={(e) => setRedText(e.target.checked)}>
+            印紅字（闔家平安／元神光彩）
+          </Checkbox>
+          <Button type="primary" icon={<PrinterOutlined />} disabled={!wall || checked.length === 0} onClick={print}>
+            列印（{checked.length} 張）
+          </Button>
+        </Space>
+        {wall && missingBirth > 0 && (
+          <Alert type="warning" showIcon message={`有 ${missingBirth} 位沒有建檔生日（臨櫃香客或未填），右格會留白`} />
+        )}
+        {wall && (
+          <Table
+            size="small"
+            rowKey="key"
+            loading={peopleQuery.isLoading}
+            dataSource={people}
+            pagination={{ pageSize: 20, hideOnSinglePage: true }}
+            locale={{ emptyText: "這面燈牆還沒有人點燈" }}
+            rowSelection={{ selectedRowKeys: checked, onChange: (keys) => setChecked(keys as string[]) }}
+            columns={[
+              { title: "燈位", dataIndex: "code", width: 90 },
+              { title: "姓名", dataIndex: "name" },
+              {
+                title: "歲數",
+                render: (_: unknown, r) => {
+                  const age = nominalAge(r.birthDateSolar, wall.year);
+                  return age == null ? "—" : `${age} 歲`;
+                },
+              },
+              { title: "出生年月日", render: (_: unknown, r) => rocBirthText(r.birthDateSolar) || "—" },
+            ]}
+          />
+        )}
+      </Space>
+    </Card>
+  );
+}
+
+function DocCard({ doc }: { doc: PrintDoc }) {
+  return (
+    <Card size="small" title={doc.title} extra={doc.ready ? undefined : <Tag>格式待提供</Tag>}>
+      <Space direction="vertical" style={{ width: "100%" }}>
+        <Typography.Text type="secondary">{doc.description}</Typography.Text>
+        <Button icon={<PrinterOutlined />} disabled={!doc.ready}>
+          列印
+        </Button>
+      </Space>
+    </Card>
+  );
+}
+
+function Group({ title, docs }: { title: string; docs: PrintDoc[] }) {
+  return (
+    <Space direction="vertical" style={{ width: "100%" }}>
+      <Typography.Title level={5} style={{ margin: 0 }}>
+        {title}
+      </Typography.Title>
+      <Row gutter={[16, 16]}>
+        {docs.map((d) => (
+          <Col key={d.key} xs={24} sm={12} lg={8}>
+            <DocCard doc={d} />
+          </Col>
+        ))}
+      </Row>
+    </Space>
+  );
+}
+
+export function PrintCenterPage() {
+  return (
+    <Space direction="vertical" size="large" style={{ width: "100%" }}>
+      <Typography.Title level={3} style={{ margin: 0 }}>
+        資料列印
+      </Typography.Title>
+      <Alert type="info" showIcon message="每種文件的版面格式確定後，才能列印；標示「格式待提供」的項目按鈕為停用。" />
+      <TaisuiPlateCard />
+      <LanternStickerCard />
+      <Group title="其他標籤與牌位" docs={MAIN_DOCS} />
+      <Group title="疏文" docs={SHUWEN_DOCS} />
+    </Space>
+  );
+}
