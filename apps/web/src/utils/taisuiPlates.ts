@@ -39,7 +39,7 @@ export function nameFontMm(name: string, availableMm: number): number {
 
 /**
  * 版面仿照原本的太歲燈牌：左邊是紅色雙框的牌子（左側紅字「闔家平安」、右側紅字「元神光彩」，
- * 中間黑色大字姓名，字距拉開），右邊不加框，兩列置中：歲數、民國出生年月日。
+ * 中間黑色大字姓名，字距拉開），右邊是黑色細框的表格格子，兩列置中：歲數、民國出生年月日。
  * `redText` 為 false 時只印黑色細框與姓名（用預先印好紅框的紙時使用）。
  */
 export function buildTaisuiPlatesHtml(
@@ -70,7 +70,7 @@ export function buildTaisuiPlatesHtml(
   .name.framed { border: 0.7mm solid #b3121a; background: #fffdf5; }
   .name.framed::after { content: ""; position: absolute; inset: 0.8mm; border: 0.25mm solid #b3121a; pointer-events: none; }
   .nm { font-weight: bold; white-space: nowrap; line-height: 1; letter-spacing: 0.3em; margin-right: -0.3em; }
-  .info { flex-direction: column; font-size: 4.4mm; line-height: 1.6; font-weight: bold; text-align: center; }
+  .info { border: 0.3mm solid #000; flex-direction: column; font-size: 4.4mm; line-height: 1.6; font-weight: bold; text-align: center; }
   .name.framed { padding: 0 7mm; }
   .red { position: absolute; top: 50%; transform: translateY(-50%); writing-mode: vertical-rl; white-space: nowrap; color: #b3121a; font-weight: bold; line-height: 1.05; }
   .red.l { left: 2.4mm; font-size: 3.2mm; }
