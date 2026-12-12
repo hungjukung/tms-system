@@ -156,7 +156,7 @@ function TaisuiPlateCard() {
   const { activeTempleId } = useTemple();
   const templeId = activeTempleId === ALL_TEMPLES ? undefined : activeTempleId;
   const [wallId, setWallId] = useState<string | undefined>();
-  const [redText, setRedText] = useState(false);
+  const [redText, setRedText] = useState(true);
   const [checked, setChecked] = useState<string[]>([]);
 
   const wallsQuery = useQuery({ queryKey: ["walls", templeId], queryFn: () => listWalls(templeId), enabled: !!templeId });
@@ -180,7 +180,7 @@ function TaisuiPlateCard() {
     <Card size="small" title="太歲燈牌">
       <Space direction="vertical" style={{ width: "100%" }}>
         <Typography.Text type="secondary">
-          左格姓名、右格歲數與出生年月日（各 4 公分 × 1.8 公分）。歲數為虛歲，以燈牆年度計算。
+          左格紅框牌子（姓名＋兩側紅字）、右格兩列歲數與出生年月日（各 4 公分 × 1.8 公分）。歲數為虛歲，以燈牆年度計算。
         </Typography.Text>
         <Space wrap>
           <Select
@@ -191,7 +191,7 @@ function TaisuiPlateCard() {
             options={taisuiWalls.map((w) => ({ value: w.id, label: `${w.name}（${w.year}年）` }))}
           />
           <Checkbox checked={redText} onChange={(e) => setRedText(e.target.checked)}>
-            印紅字（闔家平安／元神光彩）
+            印紅框與紅字（闔家平安／元神光彩）；用預先印好的紙就取消勾選
           </Checkbox>
           <Button type="primary" icon={<PrinterOutlined />} disabled={!wall || checked.length === 0} onClick={print}>
             列印（{checked.length} 張）

@@ -37,6 +37,11 @@ export function nameFontMm(name: string, availableMm: number): number {
   return Math.min(11, availableMm / Math.max(name.length, 1));
 }
 
+/**
+ * 版面仿照原本的太歲燈牌：左邊是紅色雙框的牌子（左側紅字「闔家平安」、右側紅字「元神光彩」，
+ * 中間黑色大字姓名，字距拉開），右邊不加框，兩列置中：歲數、民國出生年月日。
+ * `redText` 為 false 時只印黑色細框與姓名（用預先印好紅框的紙時使用）。
+ */
 export function buildTaisuiPlatesHtml(
   plates: TaisuiPlate[],
   opts: { year: number; redText: boolean; title?: string },
@@ -44,10 +49,11 @@ export function buildTaisuiPlatesHtml(
   const rows = plates
     .map((p) => {
       const age = nominalAge(p.birthDateSolar, opts.year);
-      const fontMm = nameFontMm(p.name, opts.redText ? 26 : 34);
+      // 姓名可用寬度：紅字佔兩側各約 6mm；字距約 0.3 個字寬
+      const fontMm = Math.min(10, (opts.redText ? 27 : 34) / (Math.max(p.name.length, 1) * 1.3));
       const red = opts.redText ? `<span class="red l">闔家平安</span><span class="red r">元神光彩</span>` : "";
       return `<div class="plate-row">
-  <div class="cell name">${red}<span class="nm" style="font-size:${fontMm.toFixed(2)}mm">${escapeHtml(p.name)}</span></div>
+  <div class="cell name${opts.redText ? " framed" : ""}">${red}<span class="nm" style="font-size:${fontMm.toFixed(2)}mm">${escapeHtml(p.name)}</span></div>
   <div class="cell info"><div>${age == null ? "" : `${age} 歲`}</div><div>${escapeHtml(rocBirthText(p.birthDateSolar))}</div></div>
 </div>`;
     })
@@ -56,14 +62,19 @@ export function buildTaisuiPlatesHtml(
 <html lang="zh-Hant"><head><meta charset="utf-8" /><title>${escapeHtml(opts.title ?? "太歲燈牌")}</title>
 <style>
   @page { size: A4 portrait; margin: 10mm; }
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   body { margin: 0; font-family: "DFKai-SB", "標楷體", "KaiTi", "Microsoft JhengHei", serif; color: #000; }
   .plate-row { display: flex; width: ${PLATE_WIDTH_MM * 2}mm; height: ${PLATE_HEIGHT_MM}mm; page-break-inside: avoid; }
-  .cell { width: ${PLATE_WIDTH_MM}mm; height: ${PLATE_HEIGHT_MM}mm; border: 0.3mm solid #000; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; }
-  .nm { font-weight: bold; white-space: nowrap; line-height: 1; }
-  .info { flex-direction: column; justify-content: center; font-size: 4.2mm; line-height: 1.5; font-weight: bold; text-align: center; }
-  .red { position: absolute; top: 1mm; bottom: 1mm; writing-mode: vertical-rl; color: #c00; font-size: 3mm; letter-spacing: 0.3mm; }
-  .red.l { left: 1.2mm; } .red.r { right: 1.2mm; }
+  .cell { width: ${PLATE_WIDTH_MM}mm; height: ${PLATE_HEIGHT_MM}mm; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; }
+  .name { border: 0.3mm solid #000; }
+  .name.framed { border: 0.7mm solid #b3121a; background: #fffdf5; }
+  .name.framed::after { content: ""; position: absolute; inset: 0.8mm; border: 0.25mm solid #b3121a; pointer-events: none; }
+  .nm { font-weight: bold; white-space: nowrap; line-height: 1; letter-spacing: 0.3em; margin-right: -0.3em; }
+  .info { flex-direction: column; font-size: 4.4mm; line-height: 1.6; font-weight: bold; text-align: center; }
+  .name.framed { padding: 0 7mm; }
+  .red { position: absolute; top: 50%; transform: translateY(-50%); writing-mode: vertical-rl; white-space: nowrap; color: #b3121a; font-weight: bold; line-height: 1.05; }
+  .red.l { left: 2.4mm; font-size: 3.2mm; }
+  .red.r { right: 2.4mm; font-size: 2.8mm; }
   @media screen { body { padding: 12px; } }
 </style></head>
 <body>${rows}</body></html>`;
