@@ -95,7 +95,7 @@ describe("信徒戶籍、庫存、財務、設定（黑箱／HTTP API）", () =>
     });
 
     it("搜尋信徒：姓名或電話的部分字串，支援分頁", async () => {
-      await volunteer.post("/members", { householdAddress: "A", name: "王小明", gender: "MALE", phone: "0912345678" }).expect(201);
+      await volunteer.post("/members", { householdAddress: "A", name: "王小明", gender: "MALE", mobilePhone: "0912345678" }).expect(201);
       await volunteer.post("/members", { householdAddress: "A", name: "王大明", gender: "MALE" }).expect(201);
       await volunteer.post("/members", { householdAddress: "B", name: "李小華", gender: "FEMALE" }).expect(201);
 
@@ -154,8 +154,8 @@ describe("信徒戶籍、庫存、財務、設定（黑箱／HTTP API）", () =>
 
     it("編輯信徒與戶籍；不存在的資料 404", async () => {
       const m = await createMember(app, fx.tokens[UserRole.VOLUNTEER], "王小明");
-      const updated = await volunteer.patch(`/members/${m.id}`, { name: "王曉明", phone: "", tags: [MemberTagType.LEGAL_MEMBER] }).expect(200);
-      expect(updated.body).toMatchObject({ name: "王曉明", phone: null, tags: [MemberTagType.LEGAL_MEMBER] });
+      const updated = await volunteer.patch(`/members/${m.id}`, { name: "王曉明", mobilePhone: "", tags: [MemberTagType.LEGAL_MEMBER] }).expect(200);
+      expect(updated.body).toMatchObject({ name: "王曉明", mobilePhone: null, tags: [MemberTagType.LEGAL_MEMBER] });
       const household = await volunteer.patch(`/households/${m.householdId}`, { address: "新地址", phone: "05-1234567" }).expect(200);
       expect(household.body).toMatchObject({ address: "新地址", phone: "05-1234567" });
 

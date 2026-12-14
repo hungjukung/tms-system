@@ -124,7 +124,7 @@ describe("HouseholdService（白箱）", () => {
       expect(result).toEqual({ successCount: 1, failedRows: [] });
       expect(householdRepo.create).not.toHaveBeenCalled();
       expect(memberRepo.create).toHaveBeenCalledWith(
-        expect.objectContaining({ householdId: "existing", name: "王小明", phone: null, address: "中埔1號", gender: Gender.UNKNOWN, tags: [MemberTagType.LEGAL_MEMBER] }),
+        expect.objectContaining({ householdId: "existing", name: "王小明", mobilePhone: null, address: "中埔1號", gender: Gender.UNKNOWN, tags: [MemberTagType.LEGAL_MEMBER] }),
       );
     });
 

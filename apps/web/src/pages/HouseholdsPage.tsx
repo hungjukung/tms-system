@@ -214,7 +214,6 @@ export function HouseholdsPage() {
   const openEditModal = (member: MemberDto) => {
     editForm.setFieldsValue({
       name: member.name,
-      phone: member.phone ?? undefined,
       nationalId: member.nationalId ?? undefined,
       mobilePhone: member.mobilePhone ?? undefined,
       landlinePhone: member.landlinePhone ?? undefined,
@@ -315,7 +314,6 @@ export function HouseholdsPage() {
           })}
           columns={[
             { title: "姓名", dataIndex: "name" },
-            { title: "電話", dataIndex: "phone" },
             { title: "行動電話", dataIndex: "mobilePhone", render: (v: string | null) => v ?? "-" },
             { title: "地址", dataIndex: "address", render: (v: string | null) => v ?? "-" },
             { title: "性別", dataIndex: "gender", render: (g: Gender) => genderLabel[g] },
@@ -468,7 +466,7 @@ export function HouseholdsPage() {
             onClick={() => {
               const m = createdMember;
               setCreatedMember(null);
-              navigate("/activity-registration", { state: { payerMember: m ? { id: m.id, name: m.name, phone: m.phone } : undefined } });
+              navigate("/activity-registration", { state: { payerMember: m ? { id: m.id, name: m.name, mobilePhone: m.mobilePhone } : undefined } });
             }}
           >
             帶入姓名並前往報名
@@ -501,9 +499,6 @@ export function HouseholdsPage() {
             />
           </Form.Item>
           <Form.Item label="姓名" name="name" rules={[{ required: true }]}>
-            <Input />
-          </Form.Item>
-          <Form.Item label="電話" name="phone">
             <Input />
           </Form.Item>
           <Form.Item label="身分證字號（可空白）" name="nationalId" rules={[{ pattern: NATIONAL_ID_PATTERN, message: "身分證字號格式不正確（1 個英文字母＋9 碼數字）" }]}>
@@ -561,7 +556,6 @@ export function HouseholdsPage() {
               <Alert type="warning" showIcon message="今年犯太歲，建議推薦安太歲或祭改" />
             )}
             <Descriptions column={1} bordered size="small">
-              <Descriptions.Item label="電話">{selectedMember.phone ?? "-"}</Descriptions.Item>
               <Descriptions.Item label="身分證字號">{selectedMember.nationalId ?? "-"}</Descriptions.Item>
               <Descriptions.Item label="行動電話">{selectedMember.mobilePhone ?? "-"}</Descriptions.Item>
               <Descriptions.Item label="市內電話">{selectedMember.landlinePhone ?? "-"}</Descriptions.Item>
@@ -594,7 +588,7 @@ export function HouseholdsPage() {
                         ]
                   }
                 >
-                  <List.Item.Meta title={m.name} description={m.phone ?? "無電話"} />
+                  <List.Item.Meta title={m.name} description={m.mobilePhone ?? "無電話"} />
                 </List.Item>
               )}
             />
@@ -691,7 +685,7 @@ export function HouseholdsPage() {
               pagination={false}
               columns={[
                 { title: "姓名", dataIndex: "name" },
-                { title: "電話", dataIndex: "phone", render: (v: string | null) => v ?? "-" },
+                { title: "行動電話", dataIndex: "mobilePhone", render: (v: string | null) => v ?? "-" },
                 { title: "性別", dataIndex: "gender", render: (g: Gender) => genderLabel[g] },
                 ...(isViewOnlyHousehold
                   ? []
@@ -755,9 +749,6 @@ export function HouseholdsPage() {
           }
         >
           <Form.Item label="姓名" name="name" rules={[{ required: true }]}>
-            <Input />
-          </Form.Item>
-          <Form.Item label="電話" name="phone">
             <Input />
           </Form.Item>
           <Form.Item label="身分證字號（可空白）" name="nationalId" rules={[{ pattern: NATIONAL_ID_PATTERN, message: "身分證字號格式不正確（1 個英文字母＋9 碼數字）" }]}>

@@ -2198,8 +2198,8 @@ export function ActivityRegistrationPage() {
   // 剛在信徒頁建檔、選擇「帶入姓名」跳轉過來：直接把這位信徒設為報名者
   const routeLocation = useLocation();
   const routeNavigate = useNavigate();
-  const [payerPreset, setPayerPreset] = useState<{ id: string; name: string; phone?: string | null } | undefined>(
-    () => (routeLocation.state as { payerMember?: { id: string; name: string; phone?: string | null } } | null)?.payerMember,
+  const [payerPreset, setPayerPreset] = useState<{ id: string; name: string; mobilePhone?: string | null } | undefined>(
+    () => (routeLocation.state as { payerMember?: { id: string; name: string; mobilePhone?: string | null } } | null)?.payerMember,
   );
   useEffect(() => {
     if (!payerPreset) return;

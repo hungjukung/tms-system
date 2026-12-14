@@ -42,6 +42,6 @@ test("信徒新增身分證字號、行動電話、市內電話：可空白、�
   await row.click();
   const drawer = page.locator(".ant-drawer", { hasText: fullName });
   await expect(drawer.getByText("A123456789")).toBeVisible();
-  await expect(drawer.getByText("0912-345-678")).toBeVisible();
+  await expect(drawer.getByText("0912-345-678").first()).toBeVisible();
   await expect(drawer.getByText("05-2345678")).toBeVisible();
 });

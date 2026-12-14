@@ -10,10 +10,6 @@ export class CreateMemberDto {
   @MaxLength(50)
   name: string;
 
-  @IsOptional()
-  @IsString()
-  phone?: string;
-
   @OptionalMatches(NATIONAL_ID_PATTERN, "身分證字號格式不正確（1 個英文字母＋9 碼數字）")
   nationalId?: string;
 

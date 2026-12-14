@@ -84,7 +84,6 @@ export interface MemberDto {
   id: string;
   householdId: string;
   name: string;
-  phone: string | null;
   /** 身分證字號、行動電話、市內電話：皆可空白 */
   nationalId: string | null;
   mobilePhone: string | null;
@@ -122,7 +121,6 @@ export interface CreateMemberRequest {
   /** 戶籍地址：跟現有戶籍地址完全相同就自動歸入該戶，否則自動建立新戶籍 */
   householdAddress: string;
   name: string;
-  phone?: string;
   /** 身分證字號、行動電話、市內電話：皆可留白（空字串視為沒填） */
   nationalId?: string;
   mobilePhone?: string;
@@ -137,7 +135,6 @@ export interface CreateMemberRequest {
 
 export interface UpdateMemberRequest {
   name?: string;
-  phone?: string;
   nationalId?: string;
   mobilePhone?: string;
   landlinePhone?: string;
@@ -159,6 +156,7 @@ export interface BulkImportMemberRow {
   householdAddress: string;
   householdPhone?: string;
   name: string;
+  /** 電話／手機：匯入後存成信徒的行動電話 */
   phone?: string;
   /** 信徒本人的地址，留空則視為與戶籍地址相同 */
   address?: string;

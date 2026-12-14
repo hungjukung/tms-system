@@ -3,6 +3,7 @@ import { App, Button, Form, Input, Modal, Radio, Select, Spin } from "antd";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Gender } from "@tms/shared";
 import { createMember, searchMembers } from "../api/households";
+import { PHONE_PATTERN } from "../utils/memberFields";
 
 interface Props {
   id?: string;
@@ -12,7 +13,7 @@ interface Props {
   onSelectMember?: (member: { id: string; name: string } | undefined) => void;
   style?: CSSProperties;
   /** 一開始就選定的信徒（例如剛建檔後從信徒頁帶入），讓欄位直接顯示姓名而不是 id */
-  preset?: { id: string; name: string; phone?: string | null };
+  preset?: { id: string; name: string; mobilePhone?: string | null };
   /** 查無資料時提供「新增信徒」的捷徑：直接在原畫面彈出新增視窗，建檔後自動選定這位信徒，不會離開目前畫面 */
   offerCreate?: boolean;
 }
@@ -38,7 +39,7 @@ export function MemberSelect({
     preset
       ? {
           value: preset.id,
-          label: `${preset.name}（${preset.phone ?? "無電話"}）`,
+          label: `${preset.name}（${preset.mobilePhone ?? "無電話"}）`,
           name: preset.name,
         }
       : undefined,
@@ -58,7 +59,7 @@ export function MemberSelect({
       // 建檔後直接選定這位信徒
       setChosen({
         value: m.id,
-        label: `${m.name}（${m.phone ?? "無電話"}）`,
+        label: `${m.name}（${m.mobilePhone ?? "無電話"}）`,
         name: m.name,
       });
       onChange?.(m.id);
@@ -75,7 +76,7 @@ export function MemberSelect({
     () =>
       (query.data?.items ?? []).map((m) => ({
         value: m.id,
-        label: `${m.name}（${m.phone ?? "無電話"}）`,
+        label: `${m.name}（${m.mobilePhone ?? "無電話"}）`,
         name: m.name,
       })),
     [query.data],
@@ -159,7 +160,7 @@ export function MemberSelect({
           >
             <Input />
           </Form.Item>
-          <Form.Item label="電話" name="phone">
+          <Form.Item label="行動電話" name="mobilePhone" rules={[{ pattern: PHONE_PATTERN, message: "行動電話格式不正確" }]}>
             <Input />
           </Form.Item>
           <Form.Item label="性別" name="gender">

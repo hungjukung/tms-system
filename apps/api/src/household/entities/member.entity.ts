@@ -26,9 +26,6 @@ export class Member {
   @Column()
   name: string;
 
-  @Column({ type: "varchar", nullable: true })
-  phone: string | null;
-
   // 身分證字號、行動電話、市內電話：皆可空白
   @Column({ type: "varchar", nullable: true })
   nationalId: string | null;

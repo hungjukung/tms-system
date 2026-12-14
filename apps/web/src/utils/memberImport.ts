@@ -11,7 +11,7 @@ const HEADER_ALIASES: Record<ParsedField, string[]> = {
   householdAddress: ["戶籍地址", "地址", "地址addr1"],
   householdPhone: ["戶電話", "戶籍電話", "家用電話", "電話tel"],
   name: ["姓名", "信徒姓名", "姓名name"],
-  phone: ["電話", "手機", "手機號碼", "手機_bir2"],
+  phone: ["電話", "手機", "手機號碼", "行動電話", "手機_bir2"],
   address: ["信徒地址", "本人地址", "居住地址"],
   gender: ["性別", "性別sex"],
   birthDateSolar: ["生日", "生日(西元)", "生日（西元）", "國曆生日"],

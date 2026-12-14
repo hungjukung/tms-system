@@ -96,7 +96,6 @@ export class HouseholdService {
     const member = this.memberRepo.create({
       householdId: household.id,
       name: dto.name,
-      phone: dto.phone ?? null,
       nationalId: dto.nationalId ? dto.nationalId.toUpperCase() : null,
       mobilePhone: dto.mobilePhone || null,
       landlinePhone: dto.landlinePhone || null,
@@ -132,7 +131,6 @@ export class HouseholdService {
     }
 
     if (dto.name !== undefined) member.name = dto.name;
-    if (dto.phone !== undefined) member.phone = dto.phone || null;
     if (dto.nationalId !== undefined) member.nationalId = dto.nationalId ? dto.nationalId.toUpperCase() : null;
     if (dto.mobilePhone !== undefined) member.mobilePhone = dto.mobilePhone || null;
     if (dto.landlinePhone !== undefined) member.landlinePhone = dto.landlinePhone || null;
@@ -245,7 +243,8 @@ export class HouseholdService {
           const member = memberRepo.create({
             householdId,
             name,
-            phone: row.phone?.trim() || null,
+            // 匯入檔的「電話／手機」欄一律存成行動電話
+            mobilePhone: row.phone?.trim() || null,
             // 信徒本人地址：若匯入檔案有另外填「信徒地址」欄位就用那個，否則預設沿用戶籍地址，
             // 確保只有單一地址欄位的舊格式資料表，地址也會確實存進信徒資料本身（不會留空）
             address: row.address?.trim() || householdAddress,
@@ -381,7 +380,6 @@ export class HouseholdService {
       where: keyword
         ? [
             { name: Like(`%${keyword}%`) },
-            { phone: Like(`%${keyword}%`) },
             { mobilePhone: Like(`%${keyword}%`) },
             { landlinePhone: Like(`%${keyword}%`) },
           ]
@@ -441,7 +439,6 @@ export class HouseholdService {
       id: member.id,
       householdId: member.householdId,
       name: member.name,
-      phone: member.phone,
       nationalId: member.nationalId,
       mobilePhone: member.mobilePhone,
       landlinePhone: member.landlinePhone,
