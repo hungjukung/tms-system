@@ -29,6 +29,16 @@ export class Member {
   @Column({ type: "varchar", nullable: true })
   phone: string | null;
 
+  // 身分證字號、行動電話、市內電話：皆可空白
+  @Column({ type: "varchar", nullable: true })
+  nationalId: string | null;
+
+  @Column({ type: "varchar", nullable: true })
+  mobilePhone: string | null;
+
+  @Column({ type: "varchar", nullable: true })
+  landlinePhone: string | null;
+
   // 信徒本人的地址，可能與所屬戶籍地址不同（例如子女已搬出但仍算同一戶籍）
   @Column({ type: "text", nullable: true })
   address: string | null;

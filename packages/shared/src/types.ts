@@ -85,6 +85,10 @@ export interface MemberDto {
   householdId: string;
   name: string;
   phone: string | null;
+  /** 身分證字號、行動電話、市內電話：皆可空白 */
+  nationalId: string | null;
+  mobilePhone: string | null;
+  landlinePhone: string | null;
   /** 信徒本人的地址，可能與所屬戶籍地址不同 */
   address: string | null;
   gender: Gender;
@@ -119,6 +123,10 @@ export interface CreateMemberRequest {
   householdAddress: string;
   name: string;
   phone?: string;
+  /** 身分證字號、行動電話、市內電話：皆可留白（空字串視為沒填） */
+  nationalId?: string;
+  mobilePhone?: string;
+  landlinePhone?: string;
   address?: string;
   gender: Gender;
   birthDateSolar?: string;
@@ -130,6 +138,9 @@ export interface CreateMemberRequest {
 export interface UpdateMemberRequest {
   name?: string;
   phone?: string;
+  nationalId?: string;
+  mobilePhone?: string;
+  landlinePhone?: string;
   address?: string;
   gender?: Gender;
   birthDateSolar?: string;

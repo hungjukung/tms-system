@@ -97,6 +97,9 @@ export class HouseholdService {
       householdId: household.id,
       name: dto.name,
       phone: dto.phone ?? null,
+      nationalId: dto.nationalId ? dto.nationalId.toUpperCase() : null,
+      mobilePhone: dto.mobilePhone || null,
+      landlinePhone: dto.landlinePhone || null,
       address: dto.address ?? null,
       gender: dto.gender,
       birthDateSolar: dto.birthDateSolar ?? null,
@@ -130,6 +133,9 @@ export class HouseholdService {
 
     if (dto.name !== undefined) member.name = dto.name;
     if (dto.phone !== undefined) member.phone = dto.phone || null;
+    if (dto.nationalId !== undefined) member.nationalId = dto.nationalId ? dto.nationalId.toUpperCase() : null;
+    if (dto.mobilePhone !== undefined) member.mobilePhone = dto.mobilePhone || null;
+    if (dto.landlinePhone !== undefined) member.landlinePhone = dto.landlinePhone || null;
     if (dto.address !== undefined) member.address = dto.address || null;
     if (dto.gender !== undefined) member.gender = dto.gender;
     if (dto.tags !== undefined) member.tags = dto.tags;
@@ -373,7 +379,12 @@ export class HouseholdService {
   async searchMembers(keyword: string, page = 1, pageSize = 20) {
     const [members, total] = await this.memberRepo.findAndCount({
       where: keyword
-        ? [{ name: Like(`%${keyword}%`) }, { phone: Like(`%${keyword}%`) }]
+        ? [
+            { name: Like(`%${keyword}%`) },
+            { phone: Like(`%${keyword}%`) },
+            { mobilePhone: Like(`%${keyword}%`) },
+            { landlinePhone: Like(`%${keyword}%`) },
+          ]
         : {},
       order: { createdAt: "DESC" },
       skip: (page - 1) * pageSize,
@@ -431,6 +442,9 @@ export class HouseholdService {
       householdId: member.householdId,
       name: member.name,
       phone: member.phone,
+      nationalId: member.nationalId,
+      mobilePhone: member.mobilePhone,
+      landlinePhone: member.landlinePhone,
       address: member.address,
       gender: member.gender,
       birthDateSolar: member.birthDateSolar,

@@ -68,6 +68,9 @@ describe("信徒戶籍、庫存、財務、設定（黑箱／HTTP API）", () =>
       ["性別不合法", { gender: "X" }],
       ["缺少姓名", { name: undefined }],
       ["標籤不合法", { tags: ["VIP"] }],
+      ["身分證字號格式不對", { nationalId: "12345" }],
+      ["行動電話含英文字母", { mobilePhone: "abc12345" }],
+      ["市內電話太短", { landlinePhone: "12" }],
     ])("新增信徒輸入驗證：%s → 400", async (_label, overrides) => {
       await volunteer.post("/members", { householdAddress: "A", name: "王小明", gender: "MALE", ...overrides }).expect(400);
     });
@@ -114,6 +117,39 @@ describe("信徒戶籍、庫存、財務、設定（黑箱／HTTP API）", () =>
       expect((await search("小明")).items.map((h: { id: string }) => h.id)).toEqual([m.householdId]);
       expect((await search("  ")).total).toBe(0);
       expect((await volunteer.get(`/households/${m.householdId}/members`).expect(200)).body).toHaveLength(1);
+    });
+
+    it("身分證字號、行動電話、市內電話：都可以空白；有填會存起來，身分證字號轉大寫，編輯時清空就清掉", async () => {
+      const blank = await volunteer.post("/members", { householdAddress: "A", name: "沒填", gender: "MALE" }).expect(201);
+      expect(blank.body).toMatchObject({ nationalId: null, mobilePhone: null, landlinePhone: null });
+      const empty = await volunteer
+        .post("/members", { householdAddress: "A", name: "空字串", gender: "MALE", nationalId: "", mobilePhone: "", landlinePhone: "" })
+        .expect(201);
+      expect(empty.body).toMatchObject({ nationalId: null, mobilePhone: null, landlinePhone: null });
+
+      const full = await volunteer
+        .post("/members", {
+          householdAddress: "A",
+          name: "全填",
+          gender: "FEMALE",
+          nationalId: "a123456789",
+          mobilePhone: "0912-345-678",
+          landlinePhone: "(05)2345678",
+        })
+        .expect(201);
+      expect(full.body).toMatchObject({ nationalId: "A123456789", mobilePhone: "0912-345-678", landlinePhone: "(05)2345678" });
+      expect((await volunteer.get(`/members/${full.body.id}`).expect(200)).body).toMatchObject({ nationalId: "A123456789" });
+
+      // 用行動電話、市內電話也搜尋得到
+      expect((await volunteer.get("/members?keyword=0912-345").expect(200)).body.items.map((m: { name: string }) => m.name)).toEqual(["全填"]);
+      expect((await volunteer.get("/members?keyword=2345678").expect(200)).body.items.map((m: { name: string }) => m.name)).toEqual(["全填"]);
+
+      // 只改其中一個欄位，其他不動；送空字串才清掉
+      const part = await volunteer.patch(`/members/${full.body.id}`, { mobilePhone: "0922-111-222" }).expect(200);
+      expect(part.body).toMatchObject({ nationalId: "A123456789", mobilePhone: "0922-111-222", landlinePhone: "(05)2345678" });
+      const cleared = await volunteer.patch(`/members/${full.body.id}`, { nationalId: "", mobilePhone: "", landlinePhone: "" }).expect(200);
+      expect(cleared.body).toMatchObject({ nationalId: null, mobilePhone: null, landlinePhone: null });
+      await volunteer.patch(`/members/${full.body.id}`, { nationalId: "bad" }).expect(400);
     });
 
     it("編輯信徒與戶籍；不存在的資料 404", async () => {

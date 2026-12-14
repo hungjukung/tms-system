@@ -1,5 +1,6 @@
 import { Gender, MemberTagType } from "@tms/shared";
 import { IsArray, IsDateString, IsEnum, IsOptional, IsString, MaxLength } from "class-validator";
+import { NATIONAL_ID_PATTERN, OptionalMatches, PHONE_PATTERN } from "./optional-matches";
 
 export class CreateMemberDto {
   @IsString()
@@ -12,6 +13,15 @@ export class CreateMemberDto {
   @IsOptional()
   @IsString()
   phone?: string;
+
+  @OptionalMatches(NATIONAL_ID_PATTERN, "身分證字號格式不正確（1 個英文字母＋9 碼數字）")
+  nationalId?: string;
+
+  @OptionalMatches(PHONE_PATTERN, "行動電話格式不正確")
+  mobilePhone?: string;
+
+  @OptionalMatches(PHONE_PATTERN, "市內電話格式不正確")
+  landlinePhone?: string;
 
   @IsOptional()
   @IsString()

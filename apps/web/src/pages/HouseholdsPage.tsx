@@ -42,6 +42,7 @@ import { getCeremonyMemberHistory } from "../api/ceremony";
 import { MemberSelect } from "../components/MemberSelect";
 import { RocDateInput } from "../components/RocDateInput";
 import { useAuth } from "../context/AuthContext";
+import { NATIONAL_ID_PATTERN, PHONE_PATTERN } from "../utils/memberFields";
 import { downloadMemberImportTemplate, parseMemberImportFile } from "../utils/memberImport";
 
 const genderLabel: Record<Gender, string> = {
@@ -190,6 +191,9 @@ export function HouseholdsPage() {
       // 資料建檔人員不能使用活動報名，不用詢問
       if (!isDataEntry) setCreatedMember(created);
     },
+    onError: (err: any) => {
+      message.error(err?.response?.data?.message ?? "新增失敗，請重試");
+    },
   });
 
   const updateMemberMutation = useMutation({
@@ -211,6 +215,9 @@ export function HouseholdsPage() {
     editForm.setFieldsValue({
       name: member.name,
       phone: member.phone ?? undefined,
+      nationalId: member.nationalId ?? undefined,
+      mobilePhone: member.mobilePhone ?? undefined,
+      landlinePhone: member.landlinePhone ?? undefined,
       address: member.address ?? undefined,
       gender: member.gender,
       birthDateSolar: member.birthDateSolar ?? undefined,
@@ -309,6 +316,7 @@ export function HouseholdsPage() {
           columns={[
             { title: "姓名", dataIndex: "name" },
             { title: "電話", dataIndex: "phone" },
+            { title: "行動電話", dataIndex: "mobilePhone", render: (v: string | null) => v ?? "-" },
             { title: "地址", dataIndex: "address", render: (v: string | null) => v ?? "-" },
             { title: "性別", dataIndex: "gender", render: (g: Gender) => genderLabel[g] },
             { title: "生肖", dataIndex: "zodiac" },
@@ -498,6 +506,15 @@ export function HouseholdsPage() {
           <Form.Item label="電話" name="phone">
             <Input />
           </Form.Item>
+          <Form.Item label="身分證字號（可空白）" name="nationalId" rules={[{ pattern: NATIONAL_ID_PATTERN, message: "身分證字號格式不正確（1 個英文字母＋9 碼數字）" }]}>
+            <Input maxLength={10} placeholder="例如 A123456789" />
+          </Form.Item>
+          <Form.Item label="行動電話（可空白）" name="mobilePhone" rules={[{ pattern: PHONE_PATTERN, message: "行動電話格式不正確" }]}>
+            <Input maxLength={20} placeholder="例如 0912-345-678" />
+          </Form.Item>
+          <Form.Item label="市內電話（可空白）" name="landlinePhone" rules={[{ pattern: PHONE_PATTERN, message: "市內電話格式不正確" }]}>
+            <Input maxLength={20} placeholder="例如 05-2345678" />
+          </Form.Item>
           <Form.Item label="地址（若與戶籍地址不同才需填寫）" name="address">
             <Input />
           </Form.Item>
@@ -545,6 +562,9 @@ export function HouseholdsPage() {
             )}
             <Descriptions column={1} bordered size="small">
               <Descriptions.Item label="電話">{selectedMember.phone ?? "-"}</Descriptions.Item>
+              <Descriptions.Item label="身分證字號">{selectedMember.nationalId ?? "-"}</Descriptions.Item>
+              <Descriptions.Item label="行動電話">{selectedMember.mobilePhone ?? "-"}</Descriptions.Item>
+              <Descriptions.Item label="市內電話">{selectedMember.landlinePhone ?? "-"}</Descriptions.Item>
               <Descriptions.Item label="地址">{selectedMember.address ?? "-"}</Descriptions.Item>
               <Descriptions.Item label="性別">{genderLabel[selectedMember.gender]}</Descriptions.Item>
               <Descriptions.Item label="國曆生日">{selectedMember.birthDateSolar ?? "-"}</Descriptions.Item>
@@ -720,13 +740,34 @@ export function HouseholdsPage() {
         <Form
           form={editForm}
           layout="vertical"
-          onFinish={(values) => editingMember && updateMemberMutation.mutate({ id: editingMember.id, dto: values })}
+          onFinish={(values) =>
+            editingMember &&
+            updateMemberMutation.mutate({
+              id: editingMember.id,
+              // 清空欄位時要明確送出空字串，後端才會把資料清掉
+              dto: {
+                ...values,
+                nationalId: values.nationalId ?? "",
+                mobilePhone: values.mobilePhone ?? "",
+                landlinePhone: values.landlinePhone ?? "",
+              },
+            })
+          }
         >
           <Form.Item label="姓名" name="name" rules={[{ required: true }]}>
             <Input />
           </Form.Item>
           <Form.Item label="電話" name="phone">
             <Input />
+          </Form.Item>
+          <Form.Item label="身分證字號（可空白）" name="nationalId" rules={[{ pattern: NATIONAL_ID_PATTERN, message: "身分證字號格式不正確（1 個英文字母＋9 碼數字）" }]}>
+            <Input maxLength={10} placeholder="例如 A123456789" />
+          </Form.Item>
+          <Form.Item label="行動電話（可空白）" name="mobilePhone" rules={[{ pattern: PHONE_PATTERN, message: "行動電話格式不正確" }]}>
+            <Input maxLength={20} placeholder="例如 0912-345-678" />
+          </Form.Item>
+          <Form.Item label="市內電話（可空白）" name="landlinePhone" rules={[{ pattern: PHONE_PATTERN, message: "市內電話格式不正確" }]}>
+            <Input maxLength={20} placeholder="例如 05-2345678" />
           </Form.Item>
           <Form.Item label="地址（若與戶籍地址不同才需填寫）" name="address">
             <Input />
