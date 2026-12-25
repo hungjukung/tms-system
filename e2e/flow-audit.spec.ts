@@ -93,7 +93,7 @@ async function addLantern(page: Page, wallName: string, type: string, slotCode: 
 }
 
 async function addDonation(page: Page, type: string, amount: string) {
-  const card = section(page, "捐款收費");
+  const card = section(page, "捐獻收費");
   await card.getByRole("combobox", { name: /項目/ }).click({ force: true });
   await choose(page, type);
   await card.getByRole("spinbutton", { name: /金額/ }).fill(amount);
@@ -127,13 +127,13 @@ for (const payer of ["信徒", "臨櫃"] as const) {
       const ceremony = `稽核餐會-${unique()}`;
       await newCeremony(request, { name: ceremony });
       await open(page);
-      await tick(page, "點燈", "捐款收費", "活動報名", "送禮");
+      await tick(page, "點燈", "捐獻收費", "活動報名", "送禮");
       await setPayer(page, request);
 
       await addLantern(page, wall, "光明燈", "A-01");
       await expect(section(page, "點燈").getByText(`光明燈（${who}`)).toBeVisible();
       await addDonation(page, "普渡捐款", "500");
-      await expect(section(page, "捐款收費").getByText("本次已加入 1 筆捐款")).toBeVisible();
+      await expect(section(page, "捐獻收費").getByText("本次已加入 1 筆捐款")).toBeVisible();
       await addGift(page, "水");
       await expect(section(page, "送禮").getByText("本次已加入 1 筆送禮")).toBeVisible();
       await pickCeremony(page, ceremony);
@@ -222,7 +222,7 @@ for (const payer of ["信徒", "臨櫃"] as const) {
       await addLantern(page, wall, "發財燈", "A-01");
       await expect(await submit(page)).toContainText("NT$ 600");
 
-      await tick(page, "捐款收費");
+      await tick(page, "捐獻收費");
       await setPayer(page, request);
       await addDonation(page, "修繕捐款", "250");
       await expect(await submit(page)).toContainText("NT$ 250");
@@ -242,7 +242,7 @@ test.describe("多人報名（各區塊分別選人）", () => {
     const ceremony = `稽核多人-${unique()}`;
     await newCeremony(request, { name: ceremony });
     await open(page);
-    await tick(page, "點燈", "捐款收費", "活動報名", "送禮");
+    await tick(page, "點燈", "捐獻收費", "活動報名", "送禮");
     await checkMulti(page);
 
     const lantern = section(page, "點燈");
@@ -250,7 +250,7 @@ test.describe("多人報名（各區塊分別選人）", () => {
     await lantern.getByLabel("姓名", { exact: true }).fill("燈甲");
     await addLantern(page, wall, "光明燈", "A-01");
 
-    const donation = section(page, "捐款收費");
+    const donation = section(page, "捐獻收費");
     await radioButton(donation, "臨櫃香客").click();
     await donation.getByLabel("姓名", { exact: true }).fill("捐乙");
     await addDonation(page, "普渡捐款", "500");
@@ -354,13 +354,13 @@ test.describe("多人報名（各區塊分別選人）", () => {
 
   test("中途切換：共用報名者加了一筆，勾選多人報名再加另一個人，最後取消勾選再加一筆，全部送得出去", async ({ page, request }) => {
     await open(page);
-    await tick(page, "捐款收費");
+    await tick(page, "捐獻收費");
     await fillSharedWalkIn(page, "共用甲");
     await addDonation(page, "普渡捐款", "100");
-    await expect(section(page, "捐款收費").getByText("本次已加入 1 筆捐款")).toBeVisible();
+    await expect(section(page, "捐獻收費").getByText("本次已加入 1 筆捐款")).toBeVisible();
 
     await checkMulti(page);
-    const donation = section(page, "捐款收費");
+    const donation = section(page, "捐獻收費");
     await radioButton(donation, "臨櫃香客").click();
     await donation.getByLabel("姓名", { exact: true }).fill("多人乙");
     await addDonation(page, "修繕捐款", "200");
@@ -383,9 +383,9 @@ test("還沒填報名者就按加入：每個區塊都會提示，不會沒反�
   const ceremony = `稽核提示-${unique()}`;
   await newCeremony(request, { name: ceremony });
   await open(page);
-  await tick(page, "點燈", "捐款收費", "活動報名", "送禮");
+  await tick(page, "點燈", "捐獻收費", "活動報名", "送禮");
 
-  await section(page, "捐款收費").getByRole("button", { name: "加入本次捐款項目" }).click();
+  await section(page, "捐獻收費").getByRole("button", { name: "加入本次捐款項目" }).click();
   await expect(page.getByText("請先在最上方選擇報名者").first()).toBeVisible();
   await section(page, "送禮").getByRole("button", { name: "加入本次送禮項目" }).click();
   await expect(page.getByText("請先在最上方選擇報名者").first()).toBeVisible();

@@ -111,11 +111,11 @@ describe("列印版報表", () => {
     expect(text(buildParticipantRosterHtml(report))).toContain("1 甲 上午場 3號 NT$ 300");
   });
 
-  it("結算：進香依房型分列報名費（間數、人數），加上活動捐款；結餘 = 收入 − 支出；收禮依品項加總", () => {
+  it("結算：進香依房型分列報名費（間數、人數），加上活動捐獻；結餘 = 收入 − 支出；收禮依品項加總", () => {
     const s = computeSettlement(pilgrimageReport());
     expect(s.income).toEqual([
       { label: "報名費", detail: "雙人房（2 間、3 人）", amount: 9000 },
-      { label: "活動捐款", detail: "共 1 筆", amount: 500 },
+      { label: "活動捐獻", detail: "共 1 筆", amount: 500 },
     ]);
     expect(s.expenses).toEqual([{ label: "交通", detail: "遊覽車　2026-12-01", amount: 1200 }]);
     expect(s).toMatchObject({ incomeTotal: 9500, expenseTotal: 1200, balance: 8300, giftCount: 2 });

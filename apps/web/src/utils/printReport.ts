@@ -137,7 +137,7 @@ export interface SettlementLine {
   amount: number;
 }
 
-/** 結算的數字：報名費依活動種類細分（進香依房型、祭改依場次），加上活動捐款；支出逐筆列出 */
+/** 結算的數字：報名費依活動種類細分（進香依房型、祭改依場次），加上活動捐獻；支出逐筆列出 */
 export function computeSettlement(report: CeremonyReportDto) {
   const income: SettlementLine[] = [];
   const kind = report.ceremony.kind;
@@ -169,7 +169,7 @@ export function computeSettlement(report: CeremonyReportDto) {
     });
   }
   if (report.donations.length) {
-    income.push({ label: "活動捐款", detail: `共 ${report.donations.length} 筆`, amount: report.donationTotal });
+    income.push({ label: "活動捐獻", detail: `共 ${report.donations.length} 筆`, amount: report.donationTotal });
   }
   const expenses: SettlementLine[] = report.expenses.map((e) => ({
     label: e.category,
@@ -215,7 +215,7 @@ export function buildSettlementHtml(report: CeremonyReportDto): string {
 <tbody>${lineRows(s.expenses, "沒有列入此活動的支出")}<tr class="total"><td colspan="2">支出合計</td><td class="num">${money(s.expenseTotal)}</td></tr></tbody></table>
 <h2>結餘</h2>
 <table><tbody><tr class="total"><td>收入 − 支出</td><td class="num">${money(s.balance)}</td></tr></tbody></table>
-${report.donations.length ? `<h2>活動捐款明細</h2><table><thead><tr><th>捐款人</th><th>備註</th><th class="num">金額</th></tr></thead><tbody>${donorRows}</tbody></table>` : ""}
+${report.donations.length ? `<h2>活動捐獻明細</h2><table><thead><tr><th>捐款人</th><th>備註</th><th class="num">金額</th></tr></thead><tbody>${donorRows}</tbody></table>` : ""}
 <h2>收禮（共 ${s.giftCount} 筆）</h2>
 ${giftRows ? `<table><thead><tr><th>品項</th><th class="num">數量</th></tr></thead><tbody>${giftRows}</tbody></table>` : `<p class="empty">沒有登記為此活動的收禮紀錄</p>`}
 <div class="sign"><div>製表</div><div>會計</div><div>總幹事</div><div>主任委員</div></div>`;

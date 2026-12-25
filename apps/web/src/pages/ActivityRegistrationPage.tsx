@@ -64,7 +64,7 @@ type ActivityKey = "lantern" | "donation" | "ceremony" | "gift";
 
 const activityOptions: { label: string; value: ActivityKey }[] = [
   { label: "點燈", value: "lantern" },
-  { label: "捐款收費", value: "donation" },
+  { label: "捐獻收費", value: "donation" },
   { label: "活動報名", value: "ceremony" },
   { label: "送禮", value: "gift" },
 ];
@@ -82,7 +82,7 @@ const receiptActivityFilterOptions: { label: string; value: ActivityKey | "all" 
 ];
 
 const donationTypeLabel: Partial<Record<DonationType, string>> = {
-  [DonationType.GENERAL]: "一般捐款",
+  [DonationType.GENERAL]: "一般捐獻",
   [DonationType.PUDU]: "普渡捐款",
   [DonationType.PILGRIMAGE]: "進香捐款",
   [DonationType.RENOVATION]: "修繕捐款",
@@ -238,7 +238,7 @@ function DonationFields({
     const values = await form.validateFields();
     const payerName = values.payerMode === "walkIn" ? values.walkInName?.trim() : (shared?.name ?? selectedMemberName ?? "");
     const ceremonyName = ceremonies.find((c) => c.id === values.ceremonyId)?.name;
-    const typeText = ceremonyName ? `活動捐款（${ceremonyName}）` : (donationTypeLabel[values.type as DonationType] ?? "捐款");
+    const typeText = ceremonyName ? `活動捐獻（${ceremonyName}）` : (donationTypeLabel[values.type as DonationType] ?? "捐款");
     onAddPending({
       displayLabel: `${payerName}　${typeText}${values.customItem ? `　${values.customItem}${values.quantity ? ` x${values.quantity}` : ""}` : ""}`,
       amount: values.amount,
@@ -260,7 +260,7 @@ function DonationFields({
   };
 
   return (
-    <Card title="捐款收費">
+    <Card title="捐獻收費">
       <Form form={form} name="donation" layout="vertical">
         <div style={shared ? HIDDEN_STYLE : undefined}>
         <Form.Item label="香客類型" name="payerMode" initialValue="member">
@@ -286,7 +286,7 @@ function DonationFields({
         >
           <Select
             allowClear
-            placeholder="不指定（計入一般捐款分類）"
+            placeholder="不指定（計入一般捐獻分類）"
             options={ceremonies.map((c) => ({ value: c.id, label: c.name }))}
             className={ceremonyId ? "ceremony-selected-select" : undefined}
           />

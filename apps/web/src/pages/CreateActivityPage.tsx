@@ -789,8 +789,8 @@ function CeremonyDetailModal({ ceremony, onClose }: { ceremony: CeremonyDto; onC
 
   const handleExportDonations = () => {
     exportRowsToExcel(
-      `活動捐款_${ceremony.name}.xlsx`,
-      "活動捐款",
+      `活動捐獻_${ceremony.name}.xlsx`,
+      "活動捐獻",
       ["捐款人", "金額", "備註", "時間"],
       donations.map((d) => [d.payerName || "（未留姓名）", d.amount, d.note ?? "", dayjs(d.createdAt).format("YYYY-MM-DD HH:mm")]),
     );
@@ -1057,7 +1057,7 @@ function CeremonyDetailModal({ ceremony, onClose }: { ceremony: CeremonyDto; onC
 
         <Card
           size="small"
-          title="活動本身的捐款（獨立於報名費，不計入一般捐款統計）"
+          title="活動本身的捐款（獨立於報名費，不計入一般捐獻統計）"
           extra={
             donations.length > 0 && (
               <Button size="small" onClick={handleExportDonations}>

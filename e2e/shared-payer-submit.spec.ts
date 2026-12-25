@@ -18,13 +18,13 @@ test("共用報名者是已建檔信徒：加入捐款後可以直接送出；�
 
   await loginWithTemple(page, "volunteer");
   await page.locator(".ant-menu").getByText("活動報名", { exact: true }).click();
-  await page.locator(".ant-checkbox-wrapper", { hasText: "捐款收費" }).click();
+  await page.locator(".ant-checkbox-wrapper", { hasText: "捐獻收費" }).click();
 
   // 最上方選報名者（已建檔信徒）
   await payerCard(page).locator("input.ant-select-selection-search-input").fill("瑞恩");
   await page.locator(".ant-select-dropdown:visible .ant-select-item-option", { hasText: "瑞恩教育科技有限公司" }).click();
 
-  const donation = page.locator(".ant-card").filter({ has: page.locator(".ant-card-head-title", { hasText: /^捐款收費$/ }) });
+  const donation = page.locator(".ant-card").filter({ has: page.locator(".ant-card-head-title", { hasText: /^捐獻收費$/ }) });
   const addDonation = async (type: string, amount: string) => {
     await donation.getByRole("combobox", { name: /項目/ }).click({ force: true });
     await page.locator(".ant-select-dropdown:visible .ant-select-item-option", { hasText: type }).dispatchEvent("click");
@@ -54,10 +54,10 @@ test("共用報名者是已建檔信徒：加入捐款後可以直接送出；�
 test("金額還留在表單上、沒按「加入」就送出：會提醒，不會悄悄漏掉", async ({ page }) => {
   await loginWithTemple(page, "volunteer");
   await page.locator(".ant-menu").getByText("活動報名", { exact: true }).click();
-  await page.locator(".ant-checkbox-wrapper", { hasText: "捐款收費" }).click();
+  await page.locator(".ant-checkbox-wrapper", { hasText: "捐獻收費" }).click();
   await payerCard(page).locator("label.ant-radio-button-wrapper", { hasText: "臨櫃香客" }).click();
   await payerCard(page).getByPlaceholder("報名者姓名").fill("甲");
-  const donation = page.locator(".ant-card").filter({ has: page.locator(".ant-card-head-title", { hasText: /^捐款收費$/ }) });
+  const donation = page.locator(".ant-card").filter({ has: page.locator(".ant-card-head-title", { hasText: /^捐獻收費$/ }) });
   await donation.getByRole("spinbutton", { name: /金額/ }).fill("500");
   await donation.getByRole("button", { name: "加入本次捐款項目" }).click();
   await expect(donation.getByText("本次已加入 1 筆捐款")).toBeVisible();

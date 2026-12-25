@@ -9,7 +9,7 @@ test("查無信徒：在報名頁直接新增，建檔後自動選定，已勾�
   const name = `新信徒${Date.now()}`;
   await loginWithTemple(page, "director");
   await page.locator(".ant-menu").getByText("活動報名", { exact: true }).click();
-  await page.locator(".ant-checkbox-wrapper", { hasText: "捐款收費" }).click();
+  await page.locator(".ant-checkbox-wrapper", { hasText: "捐獻收費" }).click();
 
   const card = payerCard(page);
   await card.getByRole("combobox").click();
@@ -26,7 +26,7 @@ test("查無信徒：在報名頁直接新增，建檔後自動選定，已勾�
 
   await expect(page).toHaveURL(/activity-registration/);
   await expect(payerCard(page).locator(".ant-select-selection-item")).toContainText(name);
-  await expect(page.getByRole("checkbox", { name: "捐款收費" })).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: "捐獻收費" })).toBeChecked();
 });
 
 test("建檔後選擇「前往活動報名」：跳轉但不帶入姓名；選「留在此頁」則不跳轉", async ({ page }) => {

@@ -109,7 +109,7 @@ function busRosterSheet(report: CeremonyReportDto): ReportSheet {
   return { name: "車次名單", rows };
 }
 
-/** 收入支出總表：報名費（依房型）、活動捐款為收入，列入活動計算的支出為支出，最後算結餘 */
+/** 收入支出總表：報名費（依房型）、活動捐獻為收入，列入活動計算的支出為支出，最後算結餘 */
 function summarySheet(report: CeremonyReportDto): ReportSheet {
   const rows: SheetRows = [["類別", "項目", "收入", "支出"]];
   const groups = groupByRoom(report.registrations);
@@ -120,7 +120,7 @@ function summarySheet(report: CeremonyReportDto): ReportSheet {
     const amount = list.reduce((sum, g) => sum + g.amount, 0);
     rows.push(["報名費", `${type || "未分房型"}（${list.length} 間、${people} 人）`, amount, ""]);
   }
-  rows.push(["活動捐款", `共 ${report.donations.length} 筆`, report.donationTotal, ""]);
+  rows.push(["活動捐獻", `共 ${report.donations.length} 筆`, report.donationTotal, ""]);
   for (const e of report.expenses) {
     rows.push(["支出", [e.category, e.description ?? "", e.occurredAt].filter(Boolean).join(" "), "", e.amount]);
   }

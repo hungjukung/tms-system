@@ -249,16 +249,16 @@ test.describe("活動建立與報名", () => {
 
     await loginWithTemple(page, "director");
     await page.locator(".ant-menu").getByText("活動報名", { exact: true }).click();
-    await page.locator(".ant-checkbox-wrapper", { hasText: "捐款收費" }).click();
+    await page.locator(".ant-checkbox-wrapper", { hasText: "捐獻收費" }).click();
     await page.locator(".ant-checkbox-wrapper", { hasText: "送禮" }).click();
     const card = (title: string) =>
       page.locator(".ant-card").filter({ has: page.locator(".ant-card-head-title", { hasText: new RegExp(`^${title}$`) }) });
-    const donationCard = card("捐款收費");
+    const donationCard = card("捐獻收費");
     const giftCard = card("送禮");
 
     // 這張收據裡的捐款人和送禮人各不相同，所以要勾選「多人報名」，各區塊分別填報名者
     await checkMulti(page);
-    // 捐款兩筆：一般捐款、指定給進香活動
+    // 捐款兩筆：一般捐獻、指定給進香活動
     await radioButton(donationCard, "臨櫃香客（免建檔）").click();
     await donationCard.getByLabel("姓名", { exact: true }).fill("王小明");
     await donationCard.getByRole("spinbutton", { name: "金額" }).fill("500");
@@ -270,7 +270,7 @@ test.describe("活動建立與報名", () => {
     await donationCard.getByRole("spinbutton", { name: "金額" }).fill("300");
     await donationCard.getByRole("button", { name: "加入本次捐款項目" }).click();
     await expect(donationCard.getByText("本次已加入 2 筆捐款（尚未送出）")).toBeVisible();
-    await expect(donationCard.getByText(`林老闆　活動捐款（${name}）　NT$ 300`)).toBeVisible();
+    await expect(donationCard.getByText(`林老闆　活動捐獻（${name}）　NT$ 300`)).toBeVisible();
 
     // 送禮兩筆：一份指定進香活動、一份不指定
     await radioButton(giftCard, "臨櫃（免建檔）").click();
@@ -324,7 +324,7 @@ test.describe("活動建立與報名", () => {
     expect(rowsOf("收入支出總表")).toEqual([
       ["類別", "項目", "收入", "支出"],
       ["報名費", "雙人房（1 間、1 人）", 3000, ""],
-      ["活動捐款", "共 1 筆", 300, ""],
+      ["活動捐獻", "共 1 筆", 300, ""],
       [],
       ["合計", "", 3300, 0],
       ["結餘", "收入 − 支出", 3300, ""],
@@ -437,7 +437,7 @@ test.describe("活動建立與報名", () => {
 
     await loginWithTemple(page, "volunteer");
     await page.locator(".ant-menu").getByText("活動報名", { exact: true }).click();
-    const options = ["捐款收費", "活動報名", "送禮"];
+    const options = ["捐獻收費", "活動報名", "送禮"];
     for (const option of options) await page.locator(".ant-checkbox-wrapper", { hasText: option }).click();
 
     // 沒勾選多人報名：只有最上方一個報名者欄位，各區塊都沒有自己的姓名欄位
@@ -453,9 +453,9 @@ test.describe("活動建立與報名", () => {
     await fillSharedWalkIn(page, "共用的人");
     const card = (title: string) =>
       page.locator(".ant-card").filter({ has: page.locator(".ant-card-head-title", { hasText: new RegExp(`^${title}$`) }) });
-    await card("捐款收費").getByRole("spinbutton", { name: "金額" }).fill("500");
-    await card("捐款收費").getByRole("button", { name: "加入本次捐款項目" }).click();
-    await expect(card("捐款收費").getByText("共用的人　一般捐款")).toBeVisible();
+    await card("捐獻收費").getByRole("spinbutton", { name: "金額" }).fill("500");
+    await card("捐獻收費").getByRole("button", { name: "加入本次捐款項目" }).click();
+    await expect(card("捐獻收費").getByText("共用的人　一般捐獻")).toBeVisible();
 
     await selectOption(page, "選擇活動", name);
     await page.getByRole("spinbutton", { name: "金額" }).last().fill("300");

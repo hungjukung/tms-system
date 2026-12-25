@@ -875,7 +875,7 @@ function CeremonyReportContent({ report, active }: { report?: CeremonyReportDto;
   const handleExportExcel = () => exportRowsToExcel(`活動查詢_${ceremony.name}.xlsx`, ceremony.name, headers, rows);
   const handleExportDonationExcel = () =>
     exportRowsToExcel(
-      `活動捐款_${ceremony.name}.xlsx`,
+      `活動捐獻_${ceremony.name}.xlsx`,
       ceremony.name,
       ["捐款人", "金額", "備註", "時間"],
       [
@@ -979,7 +979,7 @@ function CeremonyReportContent({ report, active }: { report?: CeremonyReportDto;
             pagination={{ pageSize: 10, hideOnSinglePage: true }}
             title={() => (
               <Space style={{ width: "100%", justifyContent: "space-between" }}>
-                <span>活動本身的捐款明細（不計入一般捐款統計）</span>
+                <span>活動本身的捐款明細（不計入一般捐獻統計）</span>
                 {donations.length > 0 && (
                   <Button size="small" onClick={handleExportDonationExcel}>
                     匯出 Excel
