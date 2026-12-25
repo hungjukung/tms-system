@@ -4,6 +4,10 @@ import { PrinterOutlined } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
 import { getWallSlots, listWalls } from "../api/lantern";
 import { getMember } from "../api/households";
+import { getCeremonyReport, listCeremonies } from "../api/ceremony";
+import { CeremonyKind, CeremonySession, Gender } from "@tms/shared";
+import { SlipExportButtons } from "../components/SlipExportButtons";
+import { layoutJigaiSlip } from "../utils/slips";
 import { ALL_TEMPLES, useTemple } from "../context/TempleContext";
 import { openHtmlPrintWindow } from "../utils/printReport";
 import {
@@ -30,7 +34,6 @@ const MAIN_DOCS: PrintDoc[] = [
   { key: "mailing-label", title: "郵寄標籤", description: "信徒郵寄用的地址標籤", ready: false },
   { key: "inner-guangming-plate", title: "內殿光明燈燈牌", description: "內殿光明燈燈位上的名牌", ready: false },
   { key: "inner-pingan-plate", title: "內殿平安燈燈牌", description: "內殿平安燈燈位上的名牌", ready: false },
-  { key: "jigai-name-slip", title: "祭改名條", description: "祭改用的名條", ready: false },
 ];
 
 const SHUWEN_DOCS: PrintDoc[] = [
@@ -228,6 +231,101 @@ function TaisuiPlateCard() {
   );
 }
 
+/** 祭改名條：選一場祭改活動，勾選要印的報名者；A4 橫式一頁 5 張，輸出 Word 或 PDF */
+function JigaiSlipCard() {
+  const { activeTempleId } = useTemple();
+  const templeId = activeTempleId === ALL_TEMPLES ? undefined : activeTempleId;
+  const [ceremonyId, setCeremonyId] = useState<string | undefined>();
+  const [checked, setChecked] = useState<string[]>([]);
+
+  const ceremoniesQuery = useQuery({
+    queryKey: ["ceremonies", templeId, "all"],
+    queryFn: () => listCeremonies(templeId),
+    enabled: !!templeId,
+  });
+  const jigaiCeremonies = (ceremoniesQuery.data ?? []).filter((c) => c.kind === CeremonyKind.JIGAI);
+  const ceremony = jigaiCeremonies.find((c) => c.id === ceremonyId);
+
+  const peopleQuery = useQuery({
+    queryKey: ["jigai-slips", ceremonyId],
+    enabled: !!ceremonyId,
+    queryFn: async () => {
+      const report = await getCeremonyReport(ceremonyId!);
+      return Promise.all(
+        report.registrations.map(async (r) => {
+          const member = r.memberId ? await getMember(r.memberId).catch(() => null) : null;
+          return {
+            key: r.id,
+            name: r.participantName,
+            queue: r.session != null && r.queueNumber != null ? `${r.session === CeremonySession.AM ? "上午" : "下午"}場 ${r.queueNumber} 號` : "-",
+            gender: member?.gender ?? null,
+            birthDateSolar: member?.birthDateSolar ?? null,
+            address: r.participantAddress ?? member?.address ?? null,
+          };
+        }),
+      );
+    },
+  });
+  const people = peopleQuery.data ?? [];
+  useEffect(() => setChecked([]), [ceremonyId]);
+
+  const year = ceremony ? new Date(ceremony.date).getFullYear() : new Date().getFullYear();
+  const selected = people.filter((p) => checked.includes(p.key));
+  const genderText = (g: Gender | null) => (g === Gender.MALE ? "男" : g === Gender.FEMALE ? "女" : "-");
+
+  return (
+    <Card size="small" title="祭改名條">
+      <Space direction="vertical" style={{ width: "100%" }}>
+        <Typography.Text type="secondary">
+          格式：右欄善信（男／女圈起來）、姓名、年齡（虛歲，以活動年度計算）、生於；左欄住址（依縣市、鄉鎮區、村里、路街、段、巷、弄、號、樓分開）。
+          沒有建檔的資料（臨櫃香客）會留白可手寫。
+        </Typography.Text>
+        <Space wrap>
+          <Select
+            style={{ minWidth: 280 }}
+            placeholder={jigaiCeremonies.length ? "選擇祭改活動" : "尚無祭改活動"}
+            value={ceremonyId}
+            onChange={setCeremonyId}
+            options={jigaiCeremonies.map((c) => ({ value: c.id, label: `${c.name}（${c.date}）` }))}
+          />
+          <Button size="small" disabled={people.length === 0} onClick={() => setChecked(people.map((p) => p.key))}>
+            全選
+          </Button>
+          <Button size="small" disabled={checked.length === 0} onClick={() => setChecked([])}>
+            取消全選
+          </Button>
+        </Space>
+        {ceremony && (
+          <>
+            <SlipExportButtons
+              label="祭改名條"
+              count={selected.length}
+              filename={`祭改名條_${ceremony.name}`}
+              buildStrips={() => selected.map((p) => layoutJigaiSlip({ ...p, year }))}
+            />
+            <Table
+              size="small"
+              rowKey="key"
+              loading={peopleQuery.isLoading}
+              dataSource={people}
+              pagination={{ pageSize: 20, hideOnSinglePage: true }}
+              locale={{ emptyText: "這場活動還沒有人報名" }}
+              rowSelection={{ selectedRowKeys: checked, onChange: (keys) => setChecked(keys as string[]) }}
+              columns={[
+                { title: "場次號碼", dataIndex: "queue", width: 120 },
+                { title: "姓名", dataIndex: "name" },
+                { title: "性別", render: (_: unknown, r) => genderText(r.gender), width: 70 },
+                { title: "出生年月日", render: (_: unknown, r) => rocBirthText(r.birthDateSolar) || "—" },
+                { title: "地址", dataIndex: "address", render: (v: string | null) => v ?? "—" },
+              ]}
+            />
+          </>
+        )}
+      </Space>
+    </Card>
+  );
+}
+
 function DocCard({ doc }: { doc: PrintDoc }) {
   return (
     <Card size="small" title={doc.title} extra={doc.ready ? undefined : <Tag>格式待提供</Tag>}>
@@ -267,6 +365,7 @@ export function PrintCenterPage() {
       <Alert type="info" showIcon message="每種文件的版面格式確定後，才能列印；標示「格式待提供」的項目按鈕為停用。" />
       <TaisuiPlateCard />
       <LanternStickerCard />
+      <JigaiSlipCard />
       <Group title="其他標籤與牌位" docs={MAIN_DOCS} />
       <Group title="疏文" docs={SHUWEN_DOCS} />
     </Space>

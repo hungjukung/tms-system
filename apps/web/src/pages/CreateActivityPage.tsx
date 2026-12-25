@@ -65,6 +65,8 @@ import { exportRowsToExcel, exportSheetsToExcel } from "../utils/export";
 import { buildPilgrimageWorkbook } from "../utils/pilgrimageReport";
 import { exportLanternWallExcel } from "../utils/lanternWallExcel";
 import { SHOW_PILGRIMAGE_BUS } from "../utils/features";
+import { SlipExportButtons } from "../components/SlipExportButtons";
+import { layoutDonationSlip } from "../utils/slips";
 import {
   buildBusRosterHtml,
   buildParticipantRosterHtml,
@@ -778,6 +780,13 @@ function CeremonyDetailModal({ ceremony, onClose }: { ceremony: CeremonyDto; onC
   const expenses = reportQuery.data?.expenses ?? [];
   const expenseTotal = reportQuery.data?.expenseTotal ?? 0;
 
+  // 捐獻紅單：勾選捐款後輸出（A4 橫式一頁 5 張）
+  const donationKey = (d: (typeof donations)[number]) => `${d.payerName}-${d.amount}-${d.createdAt}`;
+  const [slipKeys, setSlipKeys] = useState<string[]>([]);
+  const [slipTitle, setSlipTitle] = useState(ceremony.kind === CeremonyKind.PILGRIMAGE ? "進香捐獻" : "捐獻");
+  const slipDonations = donations.filter((d) => slipKeys.includes(donationKey(d)));
+  const buildSlipStrips = () => slipDonations.map((d) => layoutDonationSlip({ payerName: d.payerName, amount: d.amount }, slipTitle));
+
   const handleExportDonations = () => {
     exportRowsToExcel(
       `活動捐款_${ceremony.name}.xlsx`,
@@ -1057,9 +1066,36 @@ function CeremonyDetailModal({ ceremony, onClose }: { ceremony: CeremonyDto; onC
             )
           }
         >
+          {donations.length > 0 && (
+            <Space direction="vertical" size="small" style={{ width: "100%", marginBottom: 12 }}>
+              <Space wrap>
+                <span>紅單標題：</span>
+                <Input
+                  aria-label="紅單標題"
+                  style={{ width: 160 }}
+                  maxLength={8}
+                  value={slipTitle}
+                  onChange={(e) => setSlipTitle(e.target.value)}
+                />
+                <Button size="small" onClick={() => setSlipKeys(donations.map(donationKey))}>
+                  全選
+                </Button>
+                <Button size="small" onClick={() => setSlipKeys([])} disabled={slipKeys.length === 0}>
+                  取消全選
+                </Button>
+              </Space>
+              <SlipExportButtons
+                label="捐獻紅單"
+                count={slipDonations.length}
+                filename={`捐獻紅單_${ceremony.name}`}
+                buildStrips={buildSlipStrips}
+              />
+            </Space>
+          )}
           <Table
             size="small"
-            rowKey={(d) => `${d.payerName}-${d.amount}-${d.createdAt}`}
+            rowKey={donationKey}
+            rowSelection={{ selectedRowKeys: slipKeys, onChange: (keys) => setSlipKeys(keys as string[]) }}
             loading={reportQuery.isLoading}
             dataSource={donations}
             pagination={{ pageSize: 10, hideOnSinglePage: true }}

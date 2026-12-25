@@ -15,7 +15,7 @@ import html2canvas from "html2canvas";
 import { ReceiptCertificateDataDto } from "@tms/shared";
 import { getReceiptHtml } from "../api/print";
 
-function downloadBlob(blob: Blob, filename: string) {
+export function downloadBlob(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
