@@ -40,6 +40,11 @@ import { assertLanternPrice, effectiveLanternTypes } from "./lantern-types";
 
 const PG_UNIQUE_VIOLATION = "23505";
 
+/** 舊收據存的項目說明還是「一般捐款／活動捐款」，顯示與統計時一律換成現行的「捐獻」，新舊資料才會歸在同一類 */
+export function modernizeDonationLabel(description: string): string {
+  return description.replace(/^(一般|活動)捐款$/, "$1捐獻");
+}
+
 @Injectable()
 export class LanternService {
   constructor(
@@ -478,9 +483,9 @@ export class LanternService {
   private static readonly donationTypeLabel: Record<DonationType, string> = {
     [DonationType.YOU_XIANG]: "油香捐款",
     [DonationType.SUI_XI]: "隨喜捐款",
-    [DonationType.CEREMONY]: "活動捐款",
+    [DonationType.CEREMONY]: "活動捐獻",
     [DonationType.OTHER]: "其他捐款",
-    [DonationType.GENERAL]: "一般捐款",
+    [DonationType.GENERAL]: "一般捐獻",
     [DonationType.PUDU]: "普渡捐款",
     [DonationType.PILGRIMAGE]: "進香捐款",
     [DonationType.RENOVATION]: "修繕捐款",
@@ -495,7 +500,7 @@ export class LanternService {
   private categorizeCombinedItemLabel(item: ReceiptItemDto): string {
     if (item.category === "CEREMONY_REGISTRATION") return "活動報名";
     if (item.description.startsWith("點燈")) return "點燈";
-    return item.description;
+    return modernizeDonationLabel(item.description);
   }
 
   /** 供財務報表使用：計算指定期間內油香/點燈/活動收入的分類總計與逐筆明細（含捐款人/參加者姓名，不含已作廢收據）；有指定 templeId 時只算該廟 */
@@ -945,7 +950,7 @@ export class LanternService {
       sourceId: receipt.sourceId ?? "",
       templeId: receipt.templeId,
       payerName: receipt.payerName ?? undefined,
-      items: receipt.items ?? undefined,
+      items: receipt.items?.map((i) => ({ ...i, description: modernizeDonationLabel(i.description) })),
     };
   }
 
@@ -1205,7 +1210,7 @@ export class LanternService {
       issuedByName,
       createdAt: receipt.createdAt.toISOString(),
       payerName: receipt.payerName ?? undefined,
-      items: receipt.items ?? undefined,
+      items: receipt.items?.map((i) => ({ ...i, description: modernizeDonationLabel(i.description) })),
     };
   }
 }

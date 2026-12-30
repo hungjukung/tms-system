@@ -447,7 +447,7 @@ describe("信徒戶籍、庫存、財務、設定（黑箱／HTTP API）", () =>
         pendingEntryCount: 1,
         pettyCashExpenseTotal: 50,
       });
-      expect(report.lanternIncomeByCategory).toEqual([{ label: "一般捐款", amount: 1000 }]);
+      expect(report.lanternIncomeByCategory).toEqual([{ label: "一般捐獻", amount: 1000 }]);
       expect(report.incomeDetails).toHaveLength(1);
       expect(report.incomeDetails[0]).toMatchObject({ payerName: "甲", amount: 1000 });
       expect(report.expenseByCategory).toEqual([{ category: "水電", amount: 150 }]);

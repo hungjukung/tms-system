@@ -106,7 +106,7 @@ describe("ActivitiesService.submit（白箱）", () => {
     it("以第一個有姓名的項目為準（點燈 → 活動 → 捐款 → 送禮）", async () => {
       lantern.claimSlotForCombined.mockResolvedValue(claimResult("c1", "", "x"));
       ceremony.createRegistrationForCombined.mockResolvedValue({ registration: { id: "reg1" }, payerName: "活動的人", description: "法會", templeId: "t9" });
-      lantern.createDonationForCombined.mockResolvedValue({ donation: { id: "d1" }, payerName: "捐款的人", description: "一般捐款" });
+      lantern.createDonationForCombined.mockResolvedValue({ donation: { id: "d1" }, payerName: "捐款的人", description: "一般捐獻" });
       const result = await submit({
         pendingLanternClaims: [{ amount: 1 }],
         pendingCeremonyRegistrations: [{ amount: 1 }],
@@ -117,7 +117,7 @@ describe("ActivitiesService.submit（白箱）", () => {
     });
 
     it("所有項目都沒有姓名：用前端傳來的備用姓名；連備用都沒有就是空字串", async () => {
-      lantern.createDonationForCombined.mockResolvedValue({ donation: { id: "d1" }, payerName: "", description: "一般捐款" });
+      lantern.createDonationForCombined.mockResolvedValue({ donation: { id: "d1" }, payerName: "", description: "一般捐獻" });
       await submit({ donation: { templeId: "t1", amount: 1 }, fallbackPayerName: "備用姓名" });
       expect(lantern.issueCombinedReceipt.mock.calls[0][1]).toBe("備用姓名");
 
@@ -127,7 +127,7 @@ describe("ActivitiesService.submit（白箱）", () => {
     });
 
     it("只有捐款時廟宇用捐款指定的廟；項目都沒有廟宇時用備用廟宇；完全沒有就 400", async () => {
-      lantern.createDonationForCombined.mockResolvedValue({ donation: { id: "d1" }, payerName: "甲", description: "一般捐款" });
+      lantern.createDonationForCombined.mockResolvedValue({ donation: { id: "d1" }, payerName: "甲", description: "一般捐獻" });
       await submit({ donation: { templeId: "t-donation", amount: 1 } });
       expect(lantern.issueCombinedReceipt.mock.calls[0][3]).toBe("t-donation");
 
@@ -176,14 +176,14 @@ describe("ActivitiesService.submit（白箱）", () => {
     });
 
     it("捐款的角色會一路傳給 LanternService（自訂項目的權限在那邊檢查）", async () => {
-      lantern.createDonationForCombined.mockResolvedValue({ donation: { id: "d1" }, payerName: "甲", description: "一般捐款" });
+      lantern.createDonationForCombined.mockResolvedValue({ donation: { id: "d1" }, payerName: "甲", description: "一般捐獻" });
       await service.submit({ donation: { templeId: "t1", amount: 1 } } as never, "u1", UserRole.DIRECTOR);
       expect(lantern.createDonationForCombined).toHaveBeenCalledWith({ templeId: "t1", amount: 1 }, "u1", UserRole.DIRECTOR);
     });
   });
 
   describe("多筆捐款與送禮", () => {
-    const donationResult = (id: string, payerName: string, description = "一般捐款") => ({
+    const donationResult = (id: string, payerName: string, description = "一般捐獻") => ({
       donation: { id, amount: 1 },
       payerName,
       description,
@@ -216,8 +216,8 @@ describe("ActivitiesService.submit（白箱）", () => {
       });
 
       expect(issuedItems().map((i) => [i.description, i.amount, i.note ?? null])).toEqual([
-        ["一般捐款", 100, null],
-        ["一般捐款", 200, null],
+        ["一般捐獻", 100, null],
+        ["一般捐獻", 200, null],
         ["進香 捐款", 300, null],
         ["送禮", 0, "品項：水x1"],
         ["送禮", 0, "品項：鮮花x1、啤酒x2"],

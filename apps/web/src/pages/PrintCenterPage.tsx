@@ -358,7 +358,7 @@ function GeneralDonationCard() {
     enabled: !!startText && !!endText,
   });
   const rows = (query.data?.incomeDetails ?? [])
-    .filter((d) => d.label === "一般捐款")
+    .filter((d) => d.label === "一般捐獻")
     .sort((a, b) => a.occurredAt.localeCompare(b.occurredAt));
   const total = rows.reduce((s, r) => s + r.amount, 0);
 

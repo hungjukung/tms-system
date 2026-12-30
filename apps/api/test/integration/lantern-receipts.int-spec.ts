@@ -451,7 +451,7 @@ describe("點燈、捐款與收據（黑箱／HTTP API）", () => {
       expect(res.body.receipt.items.map((i: { description: string; amount: number }) => [i.description, i.amount])).toEqual([
         ["光明燈", 600],
         ["法會", 1000],
-        ["一般捐款", 500],
+        ["一般捐獻", 500],
         ["送禮", 0],
       ]);
       expect(res.body.receipt.items[3].note).toBe("品項：鮮花x2");
@@ -489,7 +489,7 @@ describe("點燈、捐款與收據（黑箱／HTTP API）", () => {
 
         expect(res.body.receipt).toMatchObject({ amount: 800, payerName: "王小明" });
         expect(res.body.receipt.items.map((i: { description: string; amount: number; note?: string }) => [i.description, i.amount, i.note ?? null])).toEqual([
-          ["一般捐款", 500, null],
+          ["一般捐獻", 500, null],
           ["進香 捐款", 300, null],
           ["送禮", 0, "品項：鮮花x2"],
           ["送禮", 0, "品項：水x3、啤酒x1"],
@@ -634,7 +634,7 @@ describe("點燈、捐款與收據（黑箱／HTTP API）", () => {
       await donate({ customItem: "金牌", quantity: 2 }).expect(403);
       await donate({ customItem: "金牌", quantity: 2 }, director).expect(201);
       const details = (await volunteer.get("/print/receipts/details").expect(200)).body;
-      expect(details.items[0]).toMatchObject({ description: "一般捐款", payerName: "善心人士" });
+      expect(details.items[0]).toMatchObject({ description: "一般捐獻", payerName: "善心人士" });
     });
 
     it("指定捐給某個活動：算進該活動的捐款，項目名稱是「活動名稱 捐款」", async () => {

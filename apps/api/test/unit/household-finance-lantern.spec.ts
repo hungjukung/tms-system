@@ -389,7 +389,7 @@ describe("FinanceService（白箱）", () => {
   describe("報表", () => {
     it("加總規則：收據收入 + 流水帳收入 − 一般支出；從零用金支出的不算進總支出，另外列出並依日期排序", async () => {
       lantern.getIssuedIncomeReport.mockResolvedValue({
-        byCategory: [{ label: "一般捐款", amount: 1000 }, { label: "點燈", amount: 600 }],
+        byCategory: [{ label: "一般捐獻", amount: 1000 }, { label: "點燈", amount: 600 }],
         details: [{}, {}],
       });
       ledgerRepo.qb.getMany.mockResolvedValue([
@@ -511,7 +511,7 @@ describe("LanternService（白箱）", () => {
   it("categorizeCombinedItemLabel：活動報名看 category 標記、點燈看文字開頭、其餘用原本的說明", () => {
     expect(internals.categorizeCombinedItemLabel({ description: "法會", amount: 1, category: "CEREMONY_REGISTRATION" })).toBe("活動報名");
     expect(internals.categorizeCombinedItemLabel({ description: "點燈*3人", amount: 1 })).toBe("點燈");
-    expect(internals.categorizeCombinedItemLabel({ description: "一般捐款", amount: 1 })).toBe("一般捐款");
+    expect(internals.categorizeCombinedItemLabel({ description: "一般捐獻", amount: 1 })).toBe("一般捐獻");
     expect(internals.categorizeCombinedItemLabel({ description: "右牆", amount: 1 })).toBe("右牆");
   });
 
@@ -586,7 +586,7 @@ describe("LanternService（白箱）", () => {
       expect(await service.describeLanternSource(ReceiptSourceType.DONATION, "d1")).toEqual({ payerName: "臨櫃", description: "普渡捐款", note: undefined });
 
       repos.donation.findOne.mockResolvedValue({ type: DonationType.GENERAL, walkInName: "臨櫃", memberId: "m1", customItem: "金牌", quantity: 2 });
-      expect(await service.describeLanternSource(ReceiptSourceType.DONATION, "d1")).toEqual({ payerName: "王小明", description: "一般捐款", note: "項目：金牌 x2" });
+      expect(await service.describeLanternSource(ReceiptSourceType.DONATION, "d1")).toEqual({ payerName: "王小明", description: "一般捐獻", note: "項目：金牌 x2" });
 
       repos.donation.findOne.mockResolvedValue({ type: DonationType.GENERAL, customItem: "金牌", quantity: null, ceremonyId: "c1" });
       repos.ceremony.findOne.mockResolvedValue({ name: "建醮" });
@@ -594,7 +594,7 @@ describe("LanternService（白箱）", () => {
 
       // 活動已被刪除：退回用捐款類型的名稱
       repos.ceremony.findOne.mockResolvedValue(null);
-      expect((await service.describeLanternSource(ReceiptSourceType.DONATION, "d1")).description).toBe("一般捐款");
+      expect((await service.describeLanternSource(ReceiptSourceType.DONATION, "d1")).description).toBe("一般捐獻");
     });
 
     it("捐款紀錄已被刪除：姓名空白、項目用預設的「油香捐款」", async () => {
@@ -805,5 +805,16 @@ describe("LanternService（白箱）", () => {
       expect.objectContaining({ amount: "1600.50", sourceType: ReceiptSourceType.COMBINED, sourceId: null, payerName: "王小明", status: ReceiptStatus.ISSUED }),
     );
     expect(repos.auditLog.create).toHaveBeenCalledWith(expect.objectContaining({ action: "ISSUE", performedByUserId: "u1" }));
+  });
+});
+
+describe("modernizeDonationLabel", () => {
+  it("舊收據的「一般捐款／活動捐款」換成「捐獻」，其他說明不動", () => {
+    const { modernizeDonationLabel } = require("../../src/lantern/lantern.service");
+    expect(modernizeDonationLabel("一般捐款")).toBe("一般捐獻");
+    expect(modernizeDonationLabel("活動捐款")).toBe("活動捐獻");
+    expect(modernizeDonationLabel("一般捐獻")).toBe("一般捐獻");
+    expect(modernizeDonationLabel("普渡捐款")).toBe("普渡捐款");
+    expect(modernizeDonationLabel("建醮 捐款")).toBe("建醮 捐款");
   });
 });
