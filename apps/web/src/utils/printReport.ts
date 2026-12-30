@@ -233,3 +233,25 @@ export function openHtmlPrintWindow(html: string): boolean {
   setTimeout(() => win.print(), 300);
   return true;
 }
+
+/** 一般捐獻明細（A4 直式）：依期間列出每筆收據號碼、日期、捐款人、金額與合計 */
+export function buildGeneralDonationListHtml(
+  periodLabel: string,
+  rows: { receiptNo: string; occurredAt: string; payerName: string; amount: number; note?: string }[],
+): string {
+  const total = rows.reduce((s, r) => s + r.amount, 0);
+  const body = `<h1>一般捐獻明細</h1>
+<div class="meta">期間：${escapeHtml(periodLabel)}　共 ${rows.length} 筆　列印時間：${dayjs().format("YYYY-MM-DD HH:mm")}</div>
+${
+  rows.length
+    ? `<table><thead><tr><th>#</th><th>日期</th><th>收據號碼</th><th>捐款人</th><th class="num">金額</th><th>備註</th></tr></thead><tbody>${rows
+        .map(
+          (r, i) =>
+            `<tr><td>${i + 1}</td><td>${escapeHtml(dayjs(r.occurredAt).format("YYYY-MM-DD HH:mm"))}</td><td>${escapeHtml(r.receiptNo)}</td><td>${escapeHtml(nameOf(r.payerName))}</td><td class="num">${money(r.amount)}</td><td>${escapeHtml(r.note ?? "")}</td></tr>`,
+        )
+        .join("")}<tr class="total"><td colspan="4">合計</td><td class="num">${money(total)}</td><td></td></tr></tbody></table>`
+    : `<p class="empty">這段期間沒有一般捐獻</p>`
+}
+<div class="sign"><div>製表</div><div>會計</div><div>總幹事</div></div>`;
+  return documentHtml(`一般捐獻明細 ${periodLabel}`, body);
+}

@@ -108,3 +108,23 @@ test("光明燈／文昌燈／發財燈貼紙：依燈種篩選，兩列：姓�
   await expect(body).not.toContainText(`貼乙${stamp % 1000}`);
   expect(await popup.content()).toContain("width: 70mm");
 });
+
+test("資料列印：一般捐獻明細可切換當日／當月／年度／自訂區間", async ({ page, request }) => {
+  const api = await apiAs(request, "director");
+  const templeId = await api.templeId();
+  const payer = `明細捐款人${Date.now()}`;
+  await api.post("/activities/submit", {
+    donations: [{ templeId, walkInName: payer, type: "GENERAL", amount: 777 }],
+  });
+  await loginWithTemple(page, "director");
+  await page.locator(".ant-menu").getByText("資料列印", { exact: true }).click();
+  const card = page.locator(".ant-card").filter({ has: page.locator(".ant-card-head-title", { hasText: "一般捐獻明細" }) });
+  await expect(card.locator(".ant-table-row", { hasText: payer })).toBeVisible();
+  for (const label of ["當月", "年度"]) {
+    await card.locator("label.ant-radio-button-wrapper", { hasText: label }).click();
+    await expect(card.locator(".ant-table-row", { hasText: payer })).toBeVisible();
+  }
+  await card.locator("label.ant-radio-button-wrapper", { hasText: "自訂區間" }).click();
+  await expect(card.getByText("請選擇起訖日期")).toBeVisible();
+  await expect(card.getByRole("button", { name: /列印明細/ })).toBeDisabled();
+});

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Alert, App, Button, Card, Checkbox, Col, InputNumber, Row, Select, Space, Table, Tag, Typography } from "antd";
+import { Alert, App, Button, Card, Checkbox, Col, DatePicker, InputNumber, Radio, Row, Select, Space, Table, Tag, Typography } from "antd";
 import { PrinterOutlined } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
 import { getWallSlots, listWalls } from "../api/lantern";
@@ -9,7 +9,9 @@ import { CeremonyKind, CeremonySession, Gender } from "@tms/shared";
 import { SlipExportButtons } from "../components/SlipExportButtons";
 import { layoutJigaiSlip } from "../utils/slips";
 import { ALL_TEMPLES, useTemple } from "../context/TempleContext";
-import { openHtmlPrintWindow } from "../utils/printReport";
+import { buildGeneralDonationListHtml, openHtmlPrintWindow } from "../utils/printReport";
+import { getRangeReport } from "../api/finance";
+import dayjs, { Dayjs } from "dayjs";
 import {
   buildLanternStickersHtml,
   DEFAULT_STICKER_HEIGHT_MM,
@@ -326,6 +328,92 @@ function JigaiSlipCard() {
   );
 }
 
+type DonationPeriod = "day" | "month" | "year" | "range";
+
+function GeneralDonationCard() {
+  const { message } = App.useApp();
+  const { activeTempleId } = useTemple();
+  const templeId = activeTempleId === ALL_TEMPLES ? undefined : activeTempleId;
+  const [period, setPeriod] = useState<DonationPeriod>("day");
+  const [day, setDay] = useState<Dayjs>(dayjs());
+  const [month, setMonth] = useState<Dayjs>(dayjs());
+  const [year, setYear] = useState<Dayjs>(dayjs());
+  const [range, setRange] = useState<[Dayjs, Dayjs] | null>(null);
+
+  const [start, end] =
+    period === "day"
+      ? [day, day]
+      : period === "month"
+        ? [month.startOf("month"), month.endOf("month")]
+        : period === "year"
+          ? [year.startOf("year"), year.endOf("year")]
+          : range ?? [null, null];
+  const startText = start?.format("YYYY-MM-DD");
+  const endText = end?.format("YYYY-MM-DD");
+  const periodLabel = startText === endText ? (startText ?? "") : `${startText} ～ ${endText}`;
+
+  const query = useQuery({
+    queryKey: ["general-donation-print", templeId, startText, endText],
+    queryFn: () => getRangeReport(startText!, endText!, templeId),
+    enabled: !!startText && !!endText,
+  });
+  const rows = (query.data?.incomeDetails ?? [])
+    .filter((d) => d.label === "一般捐款")
+    .sort((a, b) => a.occurredAt.localeCompare(b.occurredAt));
+  const total = rows.reduce((s, r) => s + r.amount, 0);
+
+  return (
+    <Card size="small" title="一般捐獻明細">
+      <Space direction="vertical" style={{ width: "100%" }}>
+        <Typography.Text type="secondary">依期間列出一般捐獻（不含指定給活動的捐獻），可列印 A4 明細表。</Typography.Text>
+        <Space wrap>
+          <Radio.Group value={period} onChange={(e) => setPeriod(e.target.value)} optionType="button">
+            <Radio value="day">當日</Radio>
+            <Radio value="month">當月</Radio>
+            <Radio value="year">年度</Radio>
+            <Radio value="range">自訂區間</Radio>
+          </Radio.Group>
+          {period === "day" && <DatePicker allowClear={false} value={day} onChange={(v) => v && setDay(v)} />}
+          {period === "month" && <DatePicker picker="month" allowClear={false} value={month} onChange={(v) => v && setMonth(v)} />}
+          {period === "year" && <DatePicker picker="year" allowClear={false} value={year} onChange={(v) => v && setYear(v)} />}
+          {period === "range" && (
+            <DatePicker.RangePicker value={range} onChange={(v) => setRange(v && v[0] && v[1] ? [v[0], v[1]] : null)} />
+          )}
+          <Button
+            type="primary"
+            icon={<PrinterOutlined />}
+            disabled={!startText || query.isLoading}
+            onClick={() => {
+              if (!openHtmlPrintWindow(buildGeneralDonationListHtml(periodLabel, rows))) {
+                message.error("瀏覽器擋下了彈出視窗，請允許本站的彈出視窗後再試一次");
+              }
+            }}
+          >
+            列印明細
+          </Button>
+        </Space>
+        <Typography.Text>
+          {startText ? `${periodLabel}：共 ${rows.length} 筆，合計 NT$ ${total.toLocaleString("en-US")}` : "請選擇起訖日期"}
+        </Typography.Text>
+        <Table
+          size="small"
+          rowKey={(r) => `${r.receiptNo}-${r.occurredAt}-${r.amount}`}
+          loading={query.isLoading}
+          dataSource={rows}
+          pagination={{ pageSize: 10, hideOnSinglePage: true }}
+          locale={{ emptyText: "這段期間沒有一般捐獻" }}
+          columns={[
+            { title: "日期", dataIndex: "occurredAt", render: (v: string) => dayjs(v).format("YYYY-MM-DD HH:mm"), width: 160 },
+            { title: "收據號碼", dataIndex: "receiptNo", width: 160 },
+            { title: "捐款人", dataIndex: "payerName", render: (v: string) => v || "（未留姓名）" },
+            { title: "金額", dataIndex: "amount", align: "right" as const, render: (v: number) => v.toLocaleString("en-US") },
+          ]}
+        />
+      </Space>
+    </Card>
+  );
+}
+
 function DocCard({ doc }: { doc: PrintDoc }) {
   return (
     <Card size="small" title={doc.title} extra={doc.ready ? undefined : <Tag>格式待提供</Tag>}>
@@ -366,6 +454,7 @@ export function PrintCenterPage() {
       <TaisuiPlateCard />
       <LanternStickerCard />
       <JigaiSlipCard />
+      <GeneralDonationCard />
       <Group title="其他標籤與牌位" docs={MAIN_DOCS} />
       <Group title="疏文" docs={SHUWEN_DOCS} />
     </Space>
