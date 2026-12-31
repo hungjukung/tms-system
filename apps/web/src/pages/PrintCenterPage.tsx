@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Alert, App, Button, Card, Checkbox, Col, DatePicker, InputNumber, Radio, Row, Select, Space, Table, Tag, Typography } from "antd";
+import { Alert, App, Button, Card, Checkbox, Col, DatePicker, Input, InputNumber, Radio, Row, Select, Space, Table, Tag, Typography } from "antd";
 import { PrinterOutlined } from "@ant-design/icons";
 import { useQuery } from "@tanstack/react-query";
 import { getWallSlots, listWalls } from "../api/lantern";
@@ -7,7 +7,7 @@ import { getMember } from "../api/households";
 import { getCeremonyReport, listCeremonies } from "../api/ceremony";
 import { CeremonyKind, CeremonySession, Gender } from "@tms/shared";
 import { SlipExportButtons } from "../components/SlipExportButtons";
-import { layoutJigaiSlip } from "../utils/slips";
+import { layoutDonationSlip, layoutJigaiSlip } from "../utils/slips";
 import { ALL_TEMPLES, useTemple } from "../context/TempleContext";
 import { buildGeneralDonationListHtml, openHtmlPrintWindow } from "../utils/printReport";
 import { getRangeReport } from "../api/finance";
@@ -359,13 +359,18 @@ function GeneralDonationCard() {
   });
   const rows = (query.data?.incomeDetails ?? [])
     .filter((d) => d.label === "一般捐獻")
-    .sort((a, b) => a.occurredAt.localeCompare(b.occurredAt));
+    .sort((a, b) => a.occurredAt.localeCompare(b.occurredAt))
+    .map((d, i) => ({ ...d, key: `${i}-${d.receiptNo}` }));
+  const [slipKeys, setSlipKeys] = useState<string[]>([]);
+  const [slipTitle, setSlipTitle] = useState("一般捐獻");
+  useEffect(() => setSlipKeys([]), [startText, endText, templeId]);
+  const slipRows = rows.filter((r) => slipKeys.includes(r.key));
   const total = rows.reduce((s, r) => s + r.amount, 0);
 
   return (
     <Card size="small" title="一般捐獻明細">
       <Space direction="vertical" style={{ width: "100%" }}>
-        <Typography.Text type="secondary">依期間列出一般捐獻（不含指定給活動的捐獻），可列印 A4 明細表。</Typography.Text>
+        <Typography.Text type="secondary">依期間列出一般捐獻（不含指定給活動的捐獻）：可列印 A4 明細表，也可勾選後輸出捐獻紅單（A4 橫式一頁 5 張，Word 或 PDF）。</Typography.Text>
         <Space wrap>
           <Radio.Group value={period} onChange={(e) => setPeriod(e.target.value)} optionType="button">
             <Radio value="day">當日</Radio>
@@ -395,9 +400,26 @@ function GeneralDonationCard() {
         <Typography.Text>
           {startText ? `${periodLabel}：共 ${rows.length} 筆，合計 NT$ ${total.toLocaleString("en-US")}` : "請選擇起訖日期"}
         </Typography.Text>
+        <Space wrap>
+          <Typography.Text>捐獻紅單標題</Typography.Text>
+          <Input aria-label="紅單標題" style={{ width: 140 }} value={slipTitle} onChange={(e) => setSlipTitle(e.target.value)} />
+          <Button size="small" disabled={rows.length === 0} onClick={() => setSlipKeys(rows.map((r) => r.key))}>
+            全選
+          </Button>
+          <Button size="small" disabled={slipKeys.length === 0} onClick={() => setSlipKeys([])}>
+            取消全選
+          </Button>
+        </Space>
+        <SlipExportButtons
+          label="捐獻紅單"
+          count={slipRows.length}
+          filename={`捐獻紅單_一般捐獻_${periodLabel.replace(/ ～ /g, "_")}`}
+          buildStrips={() => slipRows.map((r) => layoutDonationSlip({ payerName: r.payerName, amount: r.amount }, slipTitle))}
+        />
         <Table
           size="small"
-          rowKey={(r) => `${r.receiptNo}-${r.occurredAt}-${r.amount}`}
+          rowKey="key"
+          rowSelection={{ selectedRowKeys: slipKeys, onChange: (keys) => setSlipKeys(keys as string[]) }}
           loading={query.isLoading}
           dataSource={rows}
           pagination={{ pageSize: 10, hideOnSinglePage: true }}

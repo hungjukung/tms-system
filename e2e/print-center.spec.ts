@@ -124,6 +124,14 @@ test("資料列印：一般捐獻明細可切換當日／當月／年度／自�
     await card.locator("label.ant-radio-button-wrapper", { hasText: label }).click();
     await expect(card.locator(".ant-table-row", { hasText: payer })).toBeVisible();
   }
+  // 勾選 → 輸出捐獻紅單
+  await expect(card.getByText("請先在下方勾選要輸出的項目")).toBeVisible();
+  await expect(card.getByRole("textbox", { name: "紅單標題" })).toHaveValue("一般捐獻");
+  await card.locator(".ant-table-row", { hasText: payer }).getByRole("checkbox").check();
+  await expect(card.getByText(/已勾選 1 張（A4 橫式 1 頁，一頁 5 張）/)).toBeVisible();
+  const pdfDownload = page.waitForEvent("download");
+  await card.getByRole("button", { name: "輸出 PDF" }).click();
+  expect((await pdfDownload).suggestedFilename()).toMatch(/^捐獻紅單_一般捐獻_.*\.pdf$/);
   await card.locator("label.ant-radio-button-wrapper", { hasText: "自訂區間" }).click();
   await expect(card.getByText("請選擇起訖日期")).toBeVisible();
   await expect(card.getByRole("button", { name: /列印明細/ })).toBeDisabled();
